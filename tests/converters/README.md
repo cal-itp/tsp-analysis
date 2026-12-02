@@ -23,7 +23,8 @@ for one quirk of the export:
 | `back_to_back.csv` | bus 910, trips 4001114 then 1241057, 9/4 | a trip ending and the next starting at the same stop (Daly City BART bay 3) |
 | `bunched.csv` | trips 4001029 and 4001031 at two shared stops, 9/2 | two buses running together, records alternating in the file |
 | `split_month_sep.csv`, `split_month_oct.csv` | trip 2921095, service date 9/30 | one trip split across the monthly files at midnight |
-| `midnight_tail.csv` (from `October_APC.csv`) | trip 4001142: bus 453 on 10/2 (2 stops), its 2 route-0 records after midnight filed under 10/3, bus 471 on 10/3 (2 stops) | an evening trip's headsign cleared after midnight: its tail moves to the next service date as route 0, no stop. Filtering by `current_route_id` drops it |
+| `midnight_tail.csv` (from `October_APC.csv`) | trip 4001142: bus 453 on 10/2 (2 stops), its 2 route-0 records after midnight filed under 10/3, bus 471 on 10/3 (2 stops) | an evening trip's headsign cleared after midnight: its tail moves to the next service date as route 0, no stop. It is an APC artifact, not a trip or a second bus |
+| `stray_record.csv` | trip 4001142 on 9/16: bus 436, one route 400 record with no stop at 00:41; bus 444's run that night (2 stops) | a record on the route but at no stop: an artifact, not a trip or a second bus |
 
 Rules these fixtures pin down, from what the full September extract shows:
 
@@ -71,18 +72,23 @@ Rules these fixtures pin down, from what the full September extract shows:
   8/31 lacks its pre-midnight records (415 records present), and trips on
   10/31 that run past midnight are cut off. The converter keeps these; the
   metrics leave partial service dates out (see `metrics.coverage`).
-- **Non-revenue.** A trip with no record on a route (`current_route_id` 0) at a
-  stop (`bs_id` ≠ 0) is `Deadhead`. Records with no stop are not stop visits.
-  Records with `ext_trip_id` 0 (32k) belong to no trip and are dropped.
+- **APC artifacts.** A bus's records under a trip number on a service date
+  with none on a route (`current_route_id` ≠ 0) at a stop (`bs_id` ≠ 0) are not
+  a trip: they are after-midnight tails, stray sign-ons, or pings. They are
+  dropped before buses are counted, so they never make `<trip>-<bus>` either,
+  and `convert_with_report` lists them (the runbook writes `dropped_trips.csv`).
+  So every performed trip is `In service`. Within a trip, records with no stop
+  are not stop visits. Records with `ext_trip_id` 0 (32k) belong to no trip and
+  are dropped.
 - **Route filter.** A route is kept by `current_route_id` (the headsign route),
   record by record, before trips are built. At every record placed at a stop
   it agrees with the route read off the trip number (3 exceptions in 1.5M, all
   route 0). Where they differ the headsign is cleared: on ECR, 163 records
-  under ECR trip numbers, mostly after-midnight tails and stray sign-ons, which
-  would otherwise become 14 deadhead trips and a second bus on 8 other trips
-  (so `4001142-471` rather than `4001142`). A stray record that keeps the route
-  but has no stop still makes a deadhead trip (6 on ECR, e.g. `4001142-436` on
-  9/16, which also leaves that day's real run as `4001142-444`).
+  under ECR trip numbers, mostly after-midnight tails and stray sign-ons. ECR
+  Sep–Oct then drops 6 more artifacts, records on route 400 at no stop: five
+  of 1–2 records, and `10013740` on 9/11, 48 records over 1 h 40 min with 93
+  boardings, which looks like a real run under a bad trip number that the APC
+  never placed at a stop.
 
 ## Warehouse cassettes (`cassettes/`)
 

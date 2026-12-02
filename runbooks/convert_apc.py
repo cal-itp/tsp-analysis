@@ -10,8 +10,10 @@ are cut at clock midnight and trips continue across them. Then it:
    adding skipped visits for stops the bus passed
 3. marks timepoints, if ``--timepoints`` is given
 4. writes ``stop_visits.parquet`` and ``trips_performed.parquet`` (TIDES), plus
-   ``shapes.parquet`` and ``stops.parquet`` (GeoParquet) for maps, to
-   ``--output``, and prints a summary
+   ``shapes.parquet`` and ``stops.parquet`` (GeoParquet) for maps and
+   ``dropped_trips.csv`` (the trips left out as APC artifacts: a bus's records
+   under a trip number with none on a route at a stop), to ``--output``, and
+   prints a summary
 
 Needs Google credentials for the warehouse: run ``glogin`` first.
 
@@ -73,6 +75,24 @@ def parse_dates(values: list[str]) -> list[datetime.date]:
     return sorted(dates)
 
 
+def report_dropped(dropped: pd.DataFrame, limit: int = 20) -> None:
+    """Print the trips the converter dropped as APC artifacts."""
+    if dropped.empty:
+        print("trips dropped as APC artifacts: none")
+        return
+    print(f"trips dropped as APC artifacts (a bus's records under a trip number with "
+          f"none on a route at a stop): {len(dropped):,}, {dropped['records'].sum():,} records, "
+          f"{dropped['ons'].sum():,.0f} ons / {dropped['offs'].sum():,.0f} offs")
+    by_reason = dropped.groupby("reason").agg(trips=("records", "size"), records=("records", "sum"))
+    print(by_reason.to_string())
+    columns = ["service_date", "trip_number", "vehicle_id", "records", "first_record",
+               "last_record", "routes", "ons", "offs", "reason"]
+    shown = dropped.sort_values(["service_date", "trip_number", "vehicle_id"])[columns]
+    print(shown.head(limit).to_string(index=False))
+    if len(dropped) > limit:
+        print(f"... and {len(dropped) - limit:,} more, in dropped_trips.csv")
+
+
 def summarise(tables, shapes, stops) -> None:
     trips = tables.trips_performed
     visits = tables.stop_visits
@@ -123,12 +143,15 @@ def main(argv: list[str] | None = None) -> None:
     paths = expand(args.apc)
     print(f"reading {len(paths)} APC file(s): {', '.join(paths)}")
     # the route is kept record by record (current_route_id), before trips are built
-    tables = apc_samtrans.convert(paths, route=args.route)
+    tables, dropped = apc_samtrans.convert_with_report(
+        apc_samtrans.read_extract(paths), route=args.route
+    )
     if args.route:
         print(f"kept route {args.route}: {len(tables.trips_performed):,} performed trips")
     if dates:
         # every file is still read, since a trip can continue into the next file
         tables = apc_samtrans.filter_dates(tables, dates)
+        dropped = dropped.loc[dropped["service_date"].isin(dates)]
         found = set(tables.trips_performed["service_date"])
         print(f"kept {len(found)} of {len(dates)} requested service date(s): "
               f"{len(tables.trips_performed):,} performed trips")
@@ -166,8 +189,11 @@ def main(argv: list[str] | None = None) -> None:
     write_parquet(tables, output)
     shapes.to_parquet(f"{output}/shapes.parquet", index=False)
     stops.to_parquet(f"{output}/stops.parquet", index=False)
-    print(f"wrote {output}/{{stop_visits,trips_performed,shapes,stops}}.parquet\n")
+    dropped.to_csv(f"{output}/dropped_trips.csv", index=False)
+    print(f"wrote {output}/{{stop_visits,trips_performed,shapes,stops}}.parquet "
+          f"and dropped_trips.csv\n")
     summarise(tables, shapes, stops)
+    report_dropped(dropped)
 
 
 if __name__ == "__main__":

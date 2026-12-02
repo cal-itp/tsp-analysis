@@ -37,6 +37,7 @@ ALL_FIXTURES = [
     "split_month_oct.csv",
     "turnaround.csv",
     "midnight_tail.csv",
+    "stray_record.csv",
 ]
 
 
@@ -184,14 +185,22 @@ class TestNonRevenue:
     def tables(self):
         return convert("non_revenue.csv")
 
-    def test_route_zero_trip_is_deadhead(self, tables):
-        row = trip(tables, "9966040")
-        assert row["trip_type"] == "Deadhead"
-        assert pd.isna(row["schedule_relationship"])
-        assert row["service_date"] == day("2025-08-31")
-
-    def test_a_deadhead_trip_has_no_stop_visits(self, tables):
+    def test_route_zero_trip_is_dropped_as_an_artifact(self, tables):
+        # 9966040's only record is route 0 with no stop: no trip was run
+        assert not (tables.trips_performed["trip_id_performed"] == "9966040").any()
         assert not (tables.stop_visits["trip_id_performed"] == "9966040").any()
+
+    def test_a_dropped_trip_is_reported(self):
+        report = apc_samtrans.convert_with_report(
+            apc_samtrans.read_extract(FIXTURES / "non_revenue.csv")
+        ).dropped_trips
+        assert report[
+            ["service_date", "trip_number", "records", "routes", "reason"]
+        ].values.tolist() == [[day("2025-08-31"), "9966040", 1, "0", "headsign cleared"]]
+
+    def test_every_trip_left_is_in_service(self, tables):
+        assert (tables.trips_performed["trip_type"] == "In service").all()
+        assert (tables.trips_performed["schedule_relationship"] == "Scheduled").all()
 
     def test_a_record_with_no_stop_is_not_a_visit(self, tables):
         # trip 4001100 has a bs_id 0 record before its first stop: the trip is
@@ -206,10 +215,7 @@ class TestNonRevenue:
     def test_a_record_with_no_trip_is_dropped(self, tables):
         # ext_trip_id 0 cannot be placed on any trip, and both tables key on it
         assert not (tables.stop_visits["stop_id"] == "331546").any()
-        assert sorted(tables.trips_performed["trip_id_performed"]) == [
-            "4001100",
-            "9966040",
-        ]
+        assert tables.trips_performed["trip_id_performed"].tolist() == ["4001100"]
 
 
 class TestDuplicates:
@@ -493,28 +499,35 @@ class TestFilterRoute:
     def test_drops_records_after_the_headsign_is_cleared(self):
         # midnight_tail.csv: bus 453 runs 4001142 from 23:54 on 10/2; after
         # midnight its records turn route 0 under service date 10/3, where bus
-        # 471 runs 4001142 that night. Unfiltered, the tail is a deadhead trip
-        # and a second bus on 10/3's trip
-        # TODO - drop this eventually, way too specific
-        unfiltered = convert("midnight_tail.csv").trips_performed
-        assert sorted(unfiltered["trip_id_performed"]) == [
-            "4001142",
-            "4001142-453",
-            "4001142-471",
-        ]
-        assert (
-            unfiltered.loc[
-                unfiltered["trip_id_performed"] == "4001142-453", "trip_type"
-            ].item()
-            == "Deadhead"
-        )
-
-        trips = convert("midnight_tail.csv", route="400").trips_performed
-        assert trips[["service_date", "trip_id_performed", "vehicle_id"]].values.tolist() == [
+        # 471 runs 4001142 that night. The tail is not a trip, nor a second bus
+        # on 10/3's run, with or without the route filter
+        expected = [
             [day("2025-10-02"), "4001142", "453"],
             [day("2025-10-03"), "4001142", "471"],
         ]
-        assert (trips["trip_type"] == "In service").all()
+        for route in (None, "400"):
+            trips = convert("midnight_tail.csv", route=route).trips_performed
+            assert trips[["service_date", "trip_id_performed", "vehicle_id"]].values.tolist() == expected
+
+    def test_reports_the_tail_unless_the_route_filter_took_it(self):
+        raw = apc_samtrans.read_extract(FIXTURES / "midnight_tail.csv")
+        report = apc_samtrans.convert_with_report(raw).dropped_trips
+        assert report[["service_date", "trip_number", "vehicle_id", "records", "reason"]].values.tolist() == [
+            [day("2025-10-03"), "4001142", "453", 2, "headsign cleared"]
+        ]
+        # route 0 records are not route 400's: the route filter already drops them
+        assert apc_samtrans.convert_with_report(raw, route="400").dropped_trips.empty
+
+    def test_a_record_on_the_route_but_at_no_stop_is_not_a_trip(self):
+        # stray_record.csv: bus 436 has one route 400 record with no stop under
+        # 4001142 on 9/16, where bus 444 runs 4001142 that night
+        raw = apc_samtrans.read_extract(FIXTURES / "stray_record.csv")
+        result = apc_samtrans.convert_with_report(raw, route="400")
+        trips = result.tables.trips_performed
+        assert trips[["trip_id_performed", "vehicle_id"]].values.tolist() == [["4001142", "444"]]
+        assert result.dropped_trips[
+            ["service_date", "trip_number", "vehicle_id", "records", "routes", "ons", "offs", "reason"]
+        ].values.tolist() == [[day("2025-09-16"), "4001142", "436", 1, "400", 2, 2, "no stop"]]
 
     def test_keeps_every_stop_visit_of_the_route(self):
         # the route-0 records carry no stop, so filtering loses no visit

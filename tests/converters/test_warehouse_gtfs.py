@@ -262,12 +262,21 @@ class TestAttachPatterns:
         assert pd.isna(scheduled_of(attached.trips_performed, "2927061")).all()
 
     def test_a_deadhead_trip_gets_no_pattern(self, tables):
-        # even if the schedule happens to list its id
-        attached = attach(
-            tables, trip_pattern_rows(("2025-08-31", "9966040", "shape-x"))
+        # the APC converter emits no deadhead trips, but TIDES has them: one
+        # gets no pattern even if the schedule happens to list its number
+        trips = tables.trips_performed
+        deadhead = trips["trip_id_performed"] == "2927061"
+        tables = tables._replace(
+            trips_performed=trips.assign(
+                trip_type=trips["trip_type"].mask(deadhead, "Deadhead"),
+                schedule_relationship=trips["schedule_relationship"].mask(deadhead),
+            )
         )
-        assert pd.isna(pattern_of(attached.trips_performed, "9966040")).all()
-        assert pd.isna(scheduled_of(attached.trips_performed, "9966040")).all()
+        attached = attach(
+            tables, trip_pattern_rows(("2025-08-31", "2927061", "shape-x"))
+        )
+        assert pd.isna(pattern_of(attached.trips_performed, "2927061")).all()
+        assert pd.isna(scheduled_of(attached.trips_performed, "2927061")).all()
 
     def test_changes_nothing_else(self, tables):
         attached = attach(
