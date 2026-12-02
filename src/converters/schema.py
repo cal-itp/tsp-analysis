@@ -152,6 +152,7 @@ STOP_VISITS = load_table(
         "stop_id",
         "timepoint",
         "schedule_arrival_time",
+        "schedule_departure_time",
         "actual_arrival_time",
         "actual_departure_time",
         "schedule_relationship",

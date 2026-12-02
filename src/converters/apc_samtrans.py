@@ -284,6 +284,9 @@ def _stop_visits(records: pd.DataFrame) -> pd.DataFrame:
             "stop_id": visits["bs_id"],
             "timepoint": None,
             "schedule_arrival_time": _scheduled_arrival(visits),
+            # the APC has one scheduled time per stop. The GTFS departure is
+            # filled in later, by warehouse_gtfs.attach_pattern_stops
+            "schedule_departure_time": pd.NaT,
             "actual_arrival_time": arrival,
             "actual_departure_time": visits["close_date_time"],
             "schedule_relationship": "Scheduled",

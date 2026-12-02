@@ -58,7 +58,14 @@ TRIP_PATTERN_COLUMNS = [
     "direction_id",
     "feed_key",
 ]
-TRIP_STOP_COLUMNS = ["service_date", "trip_id", "stop_id", "scheduled_stop_sequence"]
+TRIP_STOP_COLUMNS = [
+    "service_date",
+    "trip_id",
+    "stop_id",
+    "scheduled_stop_sequence",
+    "scheduled_arrival_sec",
+    "scheduled_departure_sec",
+]
 
 
 # an empty list renders as ``null``: ``x in (null)`` matches nothing, where
@@ -181,6 +188,9 @@ def get_trip_stops(
         One row per stop per (service_date, trip_id), with
         ``TRIP_STOP_COLUMNS``. ``scheduled_stop_sequence`` is GTFS
         ``stop_sequence``: increasing along the trip, not necessarily 1..n.
+        ``scheduled_arrival_sec`` and ``scheduled_departure_sec`` are GTFS
+        seconds from midnight on the service date, past 86400 for a trip
+        that runs after midnight.
     """
     versions = get_feed_versions(client, feed_name=feed_name, service_dates=service_dates)
     stops = _query(
@@ -196,7 +206,13 @@ def get_trip_stops(
     )
     stops["service_date"] = _as_date(stops["service_date"])
     return stops[TRIP_STOP_COLUMNS].astype(
-        {"trip_id": "string", "stop_id": "string", "scheduled_stop_sequence": "Int64"}
+        {
+            "trip_id": "string",
+            "stop_id": "string",
+            "scheduled_stop_sequence": "Int64",
+            "scheduled_arrival_sec": "Int64",
+            "scheduled_departure_sec": "Int64",
+        }
     ).reset_index(drop=True)
 
 
@@ -307,6 +323,30 @@ def attach_patterns(
     return TidesTables(STOP_VISITS.conform(visits), trips)
 
 
+# GTFS stop time columns of get_trip_stops, and the TIDES column each becomes
+SCHEDULE_SECONDS = {
+    "scheduled_arrival_sec": "schedule_arrival_time",
+    "scheduled_departure_sec": "schedule_departure_time",
+}
+
+
+def _schedule_times(visits: pd.DataFrame) -> pd.DataFrame:
+    """Turn GTFS seconds into clock times where a visit has them.
+
+    GTFS counts from midnight on the service date and keeps counting past 24:00,
+    so adding the seconds to that midnight lands a 24:15 stop on 00:15 the next
+    day. A visit with no GTFS time keeps whatever scheduled time it had.
+    """
+    visits = visits.copy()
+    midnight = pd.to_datetime(visits["service_date"].astype(str))
+    for seconds_column, time_column in SCHEDULE_SECONDS.items():
+        seconds = visits[seconds_column].astype("Float64")
+        gtfs = midnight + pd.to_timedelta(seconds.to_numpy("float64", na_value=float("nan")), unit="s")
+        current = visits[time_column] if time_column in visits else pd.Series(pd.NaT, index=visits.index)
+        visits[time_column] = gtfs.where(seconds.notna().to_numpy(), current)
+    return visits.drop(columns=list(SCHEDULE_SECONDS))
+
+
 def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> TidesTables:
     """Place each trip's visits on its scheduled stops, adding the ones it passed.
 
@@ -315,8 +355,14 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
     - each served visit gets its ``scheduled_stop_sequence``. Repeat visits to a
       stop (a loop) match the stop's occurrences in order; a served stop not
       in the scheduled stops keeps a null one
+    - every visit placed on a scheduled stop, served or skipped, takes its
+      ``schedule_arrival_time`` and ``schedule_departure_time`` from GTFS:
+      the stop time's seconds past midnight on the service date, so 24:15 is
+      00:15 the next day. GTFS replaces the source's scheduled arrival there.
+      A served stop off the pattern keeps the source's scheduled arrival and
+      has no scheduled departure
     - each scheduled stop strictly between the first and last served stops
-      that has no visit becomes a ``Skipped`` visit with no times. Stops before
+      that has no visit becomes a ``Skipped`` visit with no actual times. Stops before
       the first or after the last served stop are not added: whether the trip
       ran them at all is unknown
     - ``trip_stop_sequence`` is renumbered over served and skipped visits. A
@@ -349,7 +395,7 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
     plan["occurrence"] = plan.groupby(key + ["stop_id"]).cumcount()
 
     served = served.drop(columns="scheduled_stop_sequence").merge(
-        plan[key + ["stop_id", "occurrence", "scheduled_stop_sequence"]],
+        plan[key + ["stop_id", "occurrence", "scheduled_stop_sequence", *SCHEDULE_SECONDS]],
         on=key + ["stop_id", "occurrence"],
         how="left",
     )
@@ -389,6 +435,7 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
             "stop_id": gaps["stop_id"],
             "schedule_relationship": "Skipped",
             "rank": gaps["rank"],
+            **{column: gaps[column] for column in SCHEDULE_SECONDS},
         }
     )
 
@@ -397,6 +444,7 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
     placed = served if skipped.empty else pd.concat([served, skipped], ignore_index=True)
     placed = placed.sort_values(key + ["rank", "order", "scheduled_stop_sequence"], kind="stable")
     placed["trip_stop_sequence"] = placed.groupby(key).cumcount() + 1
+    placed = _schedule_times(placed)
 
     parts = [
         STOP_VISITS.conform(frame.reindex(columns=STOP_VISITS.columns))

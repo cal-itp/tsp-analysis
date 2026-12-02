@@ -20,7 +20,11 @@ select
     trips.service_date,
     trips.trip_id,
     stop_times.stop_id,
-    stop_times.stop_sequence as scheduled_stop_sequence
+    stop_times.stop_sequence as scheduled_stop_sequence,
+    -- seconds from midnight on the service date, running past 24:00 for a
+    -- trip that crosses midnight
+    stop_times.arrival_sec as scheduled_arrival_sec,
+    stop_times.departure_sec as scheduled_departure_sec
 from trips
 inner join mart_gtfs.dim_stop_times as stop_times
     on stop_times.feed_key = trips.feed_key

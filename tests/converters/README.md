@@ -32,6 +32,11 @@ Rules these fixtures pin down, from what the full September extract shows:
   schedule build date (e.g. 2025-07-16), so only its clock time is used. 72% of
   in-service records have `sched_time == apc_date_time`. That means the stop is
   untimed (null `schedule_arrival_time`), not that the bus was exactly on time.
+  This is only the converter's first pass: `warehouse_gtfs.attach_pattern_stops`
+  then replaces the scheduled arrival with GTFS's, and adds the scheduled
+  departure, on every visit it places on a pattern stop (see below).
+  `TestGtfsScheduleAgreesWithApc` checks, against the real warehouse, that the
+  two agree to the minute wherever the APC had a timed stop.
 - **Sequence.** `actual_sequence` does not always advance: 715 trip/sequence
   keys cover more than one stop. `trip_stop_sequence` is renumbered per
   performed trip by actual arrival.
@@ -50,7 +55,12 @@ Rules these fixtures pin down, from what the full September extract shows:
   mid-route timepoints have no record on about 1 trip in 5. Against the
   scheduled trip's GTFS `stop_times`, `warehouse_gtfs.attach_pattern_stops`:
   - sets `scheduled_stop_sequence` on every served visit
-  - adds a `Skipped` visit, with no times, for each pattern stop between the
+  - sets `schedule_arrival_time` and `schedule_departure_time` from GTFS on
+    every visit placed on a pattern stop, served or skipped. GTFS counts from
+    midnight on the service date past 24:00, so a 24:15 stop time is 00:15 on
+    the next day. A served stop off the pattern keeps the APC's scheduled
+    arrival and has no scheduled departure
+  - adds a `Skipped` visit, with no actual times, for each pattern stop between the
     trip's first and last served stops that has no record
   - renumbers `trip_stop_sequence` over served and skipped visits together
 

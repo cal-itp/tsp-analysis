@@ -149,7 +149,6 @@ class TestValidateTable:
 UNUSED_STOP_VISITS_FIELDS = {
     "vehicle_id",
     "dwell",
-    "schedule_departure_time",
     "distance",
     "boarding_1",
     "alighting_1",

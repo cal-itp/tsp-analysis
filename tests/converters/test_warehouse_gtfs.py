@@ -325,6 +325,18 @@ class TestGetTripStops:
         assert str(trip_stops["trip_id"].dtype) == "string"
         assert str(trip_stops["stop_id"].dtype) == "string"
         assert str(trip_stops["scheduled_stop_sequence"].dtype) == "Int64"
+        assert str(trip_stops["scheduled_arrival_sec"].dtype) == "Int64"
+        assert str(trip_stops["scheduled_departure_sec"].dtype) == "Int64"
+
+    @pytest.mark.vcr
+    def test_every_stop_has_its_schedule(self, trip_stops):
+        # GTFS times every stop (interpolated where the agency does not), and a
+        # bus never leaves before it arrives
+        assert trip_stops["scheduled_arrival_sec"].notna().all()
+        assert trip_stops["scheduled_departure_sec"].notna().all()
+        assert (
+            trip_stops["scheduled_departure_sec"] >= trip_stops["scheduled_arrival_sec"]
+        ).all()
 
     @pytest.mark.vcr
     def test_every_trip_has_its_stops_in_order(self, trip_stops):
@@ -365,6 +377,69 @@ class TestAttachPatternStopsToRecordedTrips:
         assert skipped["trip_stop_sequence"].between(
             served["trip_stop_sequence"].min(), served["trip_stop_sequence"].max()
         ).all()
+
+
+# every APC fixture, converted together as the runbook does: about 20 timed
+# stops over 10 service dates and several routes, including stops either side
+# of midnight (overnight.csv's 23:58 and 24:04) and a trip split across the
+# monthly files. Each fixture alone has only 0 to 3 timed stops
+SCHEDULE_SAMPLE = sorted(path.name for path in APC_FIXTURES.glob("*.csv"))
+
+
+class TestGtfsScheduleAgreesWithApc:
+    """Smoke check: where the APC published a scheduled time, GTFS agrees.
+
+    The APC's ``sched_time`` is only meaningful at timed stops, and only to the
+    minute. GTFS replaces it with a full arrival and departure at every stop. If
+    the two disagree at the stops where both exist, GTFS is being read for the
+    wrong feed version, the wrong trip, the wrong stop occurrence, or the wrong
+    day across midnight, and none of its times can be trusted.
+    """
+
+    @pytest.mark.vcr
+    def test_timed_stops_match_to_the_minute(self, bq_client):
+        tables = apc(*SCHEDULE_SAMPLE)
+        dates = tables.trips_performed["service_date"].unique()
+        patterns = get_trip_patterns(
+            bq_client,
+            feed_name=SAMTRANS_SCHEDULE_FEED,
+            service_dates=dates,
+            trip_short_names=apc_samtrans.trip_numbers(tables.trips_performed).unique(),
+        )
+        tables = attach(tables, patterns)
+        stops = get_trip_stops(
+            bq_client,
+            feed_name=SAMTRANS_SCHEDULE_FEED,
+            service_dates=dates,
+            trip_ids=tables.trips_performed["trip_id_scheduled"].dropna().unique(),
+        )
+        attached = attach_pattern_stops(tables, stops)
+
+        key = ["service_date", "trip_id_performed", "stop_id", "actual_departure_time"]
+        apc_timed = tables.stop_visits.loc[
+            tables.stop_visits["schedule_arrival_time"].notna(),
+            key + ["schedule_arrival_time"],
+        ]
+        compared = apc_timed.merge(
+            attached.stop_visits[
+                key + ["scheduled_stop_sequence", "schedule_arrival_time"]
+            ],
+            on=key,
+            suffixes=("_apc", "_gtfs"),
+            validate="one_to_one",
+        )
+
+        # every timed stop is compared, and each against GTFS, not its own copy
+        assert len(compared) == len(apc_timed) >= 15
+        assert compared["scheduled_stop_sequence"].notna().all(), compared.loc[
+            compared["scheduled_stop_sequence"].isna(), key
+        ]
+        assert compared["service_date"].nunique() > 1
+        off = compared.loc[
+            compared["schedule_arrival_time_apc"].dt.floor("min")
+            != compared["schedule_arrival_time_gtfs"].dt.floor("min")
+        ]
+        assert off.empty, f"GTFS disagrees with the APC schedule:\n{off.to_string()}"
 
 
 SAMPLE_DATE = datetime.date(2025, 9, 2)
@@ -418,8 +493,13 @@ def make_tables(trips: dict, visits: list) -> TidesTables:
     )
 
 
-def trip_stop_rows(stops_by_trip: dict) -> pd.DataFrame:
-    """GTFS stop_times for each scheduled trip: {trip: [stop, stop, ...]}."""
+def trip_stop_rows(stops_by_trip: dict, times: dict | None = None) -> pd.DataFrame:
+    """GTFS stop_times for each scheduled trip: {trip: [stop, stop, ...]}.
+
+    ``times`` gives (arrival_sec, departure_sec) by (trip, position); a stop
+    time not given has none, so the visit keeps whatever scheduled time it had.
+    """
+    times = times or {}
     return pd.DataFrame(
         [
             {
@@ -427,6 +507,8 @@ def trip_stop_rows(stops_by_trip: dict) -> pd.DataFrame:
                 "trip_id": trip_id,
                 "stop_id": stop_id,
                 "scheduled_stop_sequence": position + 1,
+                "scheduled_arrival_sec": times.get((trip_id, position), (None, None))[0],
+                "scheduled_departure_sec": times.get((trip_id, position), (None, None))[1],
             }
             for trip_id, stops in stops_by_trip.items()
             for position, stop_id in enumerate(stops)
@@ -438,8 +520,16 @@ def trip_stop_rows(stops_by_trip: dict) -> pd.DataFrame:
             "trip_id": "string",
             "stop_id": "string",
             "scheduled_stop_sequence": "Int64",
+            "scheduled_arrival_sec": "Int64",
+            "scheduled_departure_sec": "Int64",
         }
     )
+
+
+def hms(clock: str) -> int:
+    """GTFS seconds past midnight of an ``H:MM:SS`` clock, H past 23 allowed."""
+    hours, minutes, seconds = (int(part) for part in clock.split(":"))
+    return hours * 3600 + minutes * 60 + seconds
 
 
 PATTERN = ["s1", "s2", "s3", "s4", "s5", "s6"]
@@ -469,18 +559,78 @@ class TestAttachPatternStops:
         assert t1["trip_stop_sequence"].tolist() == [1, 2, 3, 4, 5, 6]
         assert t1["scheduled_stop_sequence"].tolist() == [1, 2, 3, 4, 5, 6]
 
-    def test_a_skipped_visit_has_no_times(self):
+    def test_a_skipped_visit_has_no_actual_times_but_its_schedule(self):
+        # the bus passed s2, so nothing was recorded there; GTFS still says
+        # when it was due, which is what orders it among the other buses
         tables = make_tables(
             {"t1": ("p1", "In service")},
             [("t1", "s1", 0), ("t1", "s3", 4)],
         )
-        t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN})), "t1")
+        times = {("t1", 1): (hms("8:02:00"), hms("8:02:30"))}
+        t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}, times)), "t1")
         skipped = t1.loc[t1["stop_id"] == "s2"].iloc[0]
         assert skipped["schedule_relationship"] == "Skipped"
-        for column in ("actual_arrival_time", "actual_departure_time", "schedule_arrival_time"):
+        for column in ("actual_arrival_time", "actual_departure_time"):
             assert pd.isna(skipped[column]), column
+        assert skipped["schedule_arrival_time"] == pd.Timestamp("2025-09-02 08:02:00")
+        assert skipped["schedule_departure_time"] == pd.Timestamp("2025-09-02 08:02:30")
         assert skipped["pattern_id"] == "p1"
         assert skipped["service_date"] == SAMPLE_DATE
+
+    def test_gtfs_times_replace_the_source_schedule(self):
+        # the APC gave s3 a scheduled arrival of 08:05; GTFS says 08:04:00,
+        # departing 08:04:30. GTFS is the schedule, so both come from it
+        tables = make_tables(
+            {"t1": ("p1", "In service")},
+            [("t1", "s1", 0), ("t1", "s3", 4)],
+        )
+        visits = tables.stop_visits
+        visits.loc[visits["stop_id"] == "s3", "schedule_arrival_time"] = pd.Timestamp(
+            "2025-09-02 08:05"
+        )
+        times = {("t1", 2): (hms("8:04:00"), hms("8:04:30"))}
+        t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}, times)), "t1")
+        s3 = t1.loc[t1["stop_id"] == "s3"].iloc[0]
+        assert s3["schedule_arrival_time"] == pd.Timestamp("2025-09-02 08:04:00")
+        assert s3["schedule_departure_time"] == pd.Timestamp("2025-09-02 08:04:30")
+
+    def test_gtfs_hours_past_24_land_on_the_next_day(self):
+        # a 9/2 trip published at 24:15 runs at 00:15 on 9/3 by the clock
+        tables = make_tables(
+            {"t1": ("p1", "In service")},
+            [("t1", "s1", 0), ("t1", "s3", 4)],
+        )
+        times = {
+            ("t1", 0): (hms("23:59:00"), hms("23:59:30")),
+            ("t1", 1): (hms("24:07:00"), hms("24:07:00")),
+            ("t1", 2): (hms("24:15:00"), hms("24:15:20")),
+        }
+        t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}, times)), "t1")
+        assert t1["schedule_arrival_time"].tolist() == [
+            pd.Timestamp("2025-09-02 23:59:00"),
+            pd.Timestamp("2025-09-03 00:07:00"),
+            pd.Timestamp("2025-09-03 00:15:00"),
+        ]
+        assert t1["schedule_departure_time"].iloc[-1] == pd.Timestamp("2025-09-03 00:15:20")
+        # still 9/2's service
+        assert (t1["service_date"] == SAMPLE_DATE).all()
+
+    def test_a_stop_off_the_pattern_keeps_the_source_schedule(self):
+        # x9 is not in stop_times, so GTFS has no time for it: the APC's
+        # scheduled arrival stands, and there is no scheduled departure
+        tables = make_tables(
+            {"t1": ("p1", "In service")},
+            [("t1", "s1", 0), ("t1", "x9", 1), ("t1", "s2", 2)],
+        )
+        visits = tables.stop_visits
+        visits.loc[visits["stop_id"] == "x9", "schedule_arrival_time"] = pd.Timestamp(
+            "2025-09-02 08:01"
+        )
+        times = {("t1", p): (hms(f"8:0{p}:00"), hms(f"8:0{p}:30")) for p in range(6)}
+        t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}, times)), "t1")
+        x9 = t1.loc[t1["stop_id"] == "x9"].iloc[0]
+        assert x9["schedule_arrival_time"] == pd.Timestamp("2025-09-02 08:01")
+        assert pd.isna(x9["schedule_departure_time"])
 
     def test_served_visits_keep_their_times(self):
         tables = make_tables(
