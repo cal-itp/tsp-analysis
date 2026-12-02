@@ -1,0 +1,46 @@
+[project]
+name = "tsp-metrics"
+version = "0.1.0"
+description = "Transit signal priority metrics computed from TIDES stop visits"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "pandas>=2.2,<3",
+    "numpy>=1.26",
+    "pyarrow>=17",
+    "geopandas>=1.0",
+    "shapely>=2.0",
+    "jinja2>=3.1",
+    "google-cloud-bigquery[pandas]>=3.25",
+    "gcsfs>=2024.6.0",
+]
+
+[dependency-groups]
+test = [
+    "pytest>=8.3",
+    # BigQuery calls are recorded once against the real warehouse and replayed
+    # from tests/**/cassettes/, so nothing in the tests is mocked
+    "pytest-vcr>=1.0.2",
+    "vcrpy>=6.0",
+]
+runbook = [
+    "papermill>=2.6",
+    "ipykernel>=6.29",
+    "folium>=0.17",
+    "matplotlib>=3.9",
+    "mapclassify>=2.8",
+    "google-cloud-secret-manager>=2.20",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/converters", "src/metrics"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# the test packages share names with the source packages (tests/converters,
+# src/converters), so import tests without putting their directories on sys.path
+addopts = "--import-mode=importlib"

@@ -1,0 +1,3 @@
+apc_date_time,apc_date,apc_time,sched_time,vehicle_id,ext_trip_id,actual_sequence,current_route_id,direction_code_id,variation,bs_id,bs_lname,veh_lat,veh_long,transit_date_time,run_id,open_date_time,close_date_time,ons,offs
+2025-09-30 23:55:15.000,2025-09-30,23:55:15,2025-08-25 23:54:00.000,847,2921095,17,292,2,324___,335637,SFO Airport Terminal A-Lower Level,37.614654,-122.389106,2025-09-30 00:00:00.000,532,2025-09-30 23:54:27.000,2025-09-30 23:55:15.000,4,2
+2025-09-30 23:58:18.000,2025-09-30,23:58:18,2025-09-30 23:58:18.000,847,2921095,18,292,2,324___,335503,SFO Airport Terminal 2-Lower Level,37.61623,-122.384315,2025-09-30 00:00:00.000,532,2025-09-30 23:57:45.000,2025-09-30 23:58:18.000,3,0

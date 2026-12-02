@@ -213,3 +213,6 @@ cache/
 # devcontainer
 .direnv/
 .DS_Store
+
+# raw APC extracts (repo root only, not tests/**/fixtures/apc)
+/apc/

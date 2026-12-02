@@ -1,0 +1,19 @@
+letter,direction,timetable_name,apc_stop_id,apc_stop_name
+A,NB,Palo Alto Transit Center,347609,Palo Alto Transit Ctr-Bay 9
+B,NB,Redwood City Transit Center,344636,Redwood City Caltrain-Lane B
+C,NB,El Camino/San Carlos,343064,El Camino Real & San Carlos Ave
+D,NB,El Camino/Hillsdale,341152,El Camino Real & Hillsdale Blvd
+E,NB,El Camino/5th,341145,El Camino Real & E 5th Ave
+F,NB,Millbrae Transit Center,336034,El Camino Real & Linden Ave
+G,NB,San Bruno BART,335628,San Bruno BART-Bay 5
+H,NB,Colma BART,333511,Colma BART-Bay 11
+I,NB,Daly City BART,332019,Daly City BART-Bay 3
+I,SB,Daly City BART,332014,Daly City BART-Bay 1
+H,SB,Colma BART,333505,Colma BART-Bay 5
+G,SB,San Bruno BART,335631,San Bruno BART-Bay 8 Outer Busway
+F,SB,Millbrae Transit Center,336627,El Camino Real & Victoria Ave
+E,SB,El Camino/4th,341143,El Camino Real & 4th Ave
+D,SB,El Camino/Hillsdale,341153,El Camino Real & Hillsdale Blvd
+C,SB,El Camino/San Carlos,343063,El Camino Real & San Carlos Ave
+B,SB,Redwood City Transit Center,344633,Redwood City Caltrain-Lane A
+A,SB,Palo Alto Transit Center,347082,Palo Alto Transit Ctr-Bay 1
