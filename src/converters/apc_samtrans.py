@@ -59,14 +59,17 @@ TIMESTAMP_COLUMNS = (
 )
 
 
-def convert(paths: str | os.PathLike | Iterable[str | os.PathLike]) -> TidesTables:
+def convert(
+    paths: str | os.PathLike | Iterable[str | os.PathLike], *, route: str | None = None
+) -> TidesTables:
     """Convert one or more APC extract CSVs, read together.
 
     Every file of a period must be converted in one call: the monthly extracts
     are cut at clock midnight, so a trip running past midnight on the last day
     of a month continues in the next month's file.
 
-    ``paths`` can be local or anything fsspec opens, such as ``gs://``.
+    ``paths`` can be local or anything fsspec opens, such as ``gs://``. With
+    ``route``, only that route's records are converted (see ``filter_route``).
     """
     if isinstance(paths, (str, os.PathLike)):
         paths = [paths]
@@ -74,11 +77,17 @@ def convert(paths: str | os.PathLike | Iterable[str | os.PathLike]) -> TidesTabl
         [pd.read_csv(path, dtype=str, keep_default_na=False) for path in paths],
         ignore_index=True,
     )
-    return convert_frame(raw)
+    return convert_frame(raw, route=route)
 
 
-def convert_frame(raw: pd.DataFrame) -> TidesTables:
-    """Convert APC records already read as strings (one row per record)."""
+def convert_frame(raw: pd.DataFrame, *, route: str | None = None) -> TidesTables:
+    """Convert APC records already read as strings (one row per record).
+
+    With ``route``, only that route's records are converted (see
+    ``filter_route``).
+    """
+    if route is not None:
+        raw = filter_route(raw, route)
     records = _parse(raw.loc[raw["ext_trip_id"] != NO_TRIP])
     records = _assign_performed_trips(records)
 
@@ -91,16 +100,18 @@ def convert_frame(raw: pd.DataFrame) -> TidesTables:
     )
 
 
-def filter_route(tables: TidesTables, route: str) -> TidesTables:
-    """Keep the performed trips of one APC route, and their stop visits.
+def filter_route(raw: pd.DataFrame, route: str) -> pd.DataFrame:
+    """Keep the APC records on one route (``current_route_id``, e.g. 400 for ECR).
 
-    SamTrans trip ids are the route number followed by a four-digit trip number
-    (ECR trip 1100 is 4001100), true of 99.99% of records on a route, so a
-    trip's route is read off its trip number.
+    Works on raw records, before trips are built, because a record's route is
+    the bus's headsign at that moment: a trip number says only which trip the
+    bus was signed on to. At every record the APC placed at a stop the two
+    agree. Where they differ, the bus has cleared its headsign (route 0): an
+    evening trip continuing past midnight under the next day's date, a pull-out,
+    a stray sign-on. Dropping those records keeps them from becoming deadhead
+    trips of the route, or a second bus on the next day's run of the same trip.
     """
-    numbers = trip_numbers(tables.trips_performed)
-    on_route = (numbers.str.len() == len(route) + 4) & numbers.str.startswith(route)
-    return _keep_trips(tables, on_route.fillna(False))
+    return raw.loc[raw["current_route_id"] == route]
 
 
 def trip_numbers(trips_performed: pd.DataFrame) -> pd.Series:

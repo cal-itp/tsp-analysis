@@ -36,6 +36,7 @@ ALL_FIXTURES = [
     "split_month_sep.csv",
     "split_month_oct.csv",
     "turnaround.csv",
+    "midnight_tail.csv",
 ]
 
 
@@ -47,8 +48,8 @@ def day(value: str) -> datetime.date:
     return datetime.date.fromisoformat(value)
 
 
-def convert(*names: str) -> TidesTables:
-    return apc_samtrans.convert([FIXTURES / name for name in names])
+def convert(*names: str, route: str | None = None) -> TidesTables:
+    return apc_samtrans.convert([FIXTURES / name for name in names], route=route)
 
 
 def visit(tables: TidesTables, trip_id: str, stop_id: str) -> pd.Series:
@@ -470,9 +471,7 @@ class TestTripSplitAcrossMonthlyFiles:
 class TestFilterRoute:
     def test_keeps_one_routes_trips_and_their_visits(self):
         # basic.csv and bunched.csv are ECR (400); duplicates.csv is routes 121/117
-        tables = apc_samtrans.filter_route(
-            convert("basic.csv", "bunched.csv", "duplicates.csv"), "400"
-        )
+        tables = convert("basic.csv", "bunched.csv", "duplicates.csv", route="400")
         validate_tables(tables)
         assert sorted(tables.trips_performed["trip_id_performed"]) == [
             "4001029",
@@ -485,14 +484,43 @@ class TestFilterRoute:
             "4001100",
         }
 
-    def test_matches_the_route_prefix_exactly(self):
-        # route 12 must not pick up route 121's trip 1217005, and route 400 must
-        # not pick up an 8-digit id that happens to start 400
-        tables = convert("duplicates.csv")
-        assert apc_samtrans.filter_route(tables, "12").trips_performed.empty
-        assert set(
-            apc_samtrans.filter_route(tables, "121").trips_performed["trip_id_performed"]
-        ) == {"1217005"}
+    def test_matches_the_route_exactly(self):
+        # route 12 must not pick up route 121's trip 1217005
+        assert convert("duplicates.csv", route="12").trips_performed.empty
+        tables = convert("duplicates.csv", route="121")
+        assert set(tables.trips_performed["trip_id_performed"]) == {"1217005"}
+
+    def test_drops_records_after_the_headsign_is_cleared(self):
+        # midnight_tail.csv: bus 453 runs 4001142 from 23:54 on 10/2; after
+        # midnight its records turn route 0 under service date 10/3, where bus
+        # 471 runs 4001142 that night. Unfiltered, the tail is a deadhead trip
+        # and a second bus on 10/3's trip
+        # TODO - drop this eventually, way too specific
+        unfiltered = convert("midnight_tail.csv").trips_performed
+        assert sorted(unfiltered["trip_id_performed"]) == [
+            "4001142",
+            "4001142-453",
+            "4001142-471",
+        ]
+        assert (
+            unfiltered.loc[
+                unfiltered["trip_id_performed"] == "4001142-453", "trip_type"
+            ].item()
+            == "Deadhead"
+        )
+
+        trips = convert("midnight_tail.csv", route="400").trips_performed
+        assert trips[["service_date", "trip_id_performed", "vehicle_id"]].values.tolist() == [
+            [day("2025-10-02"), "4001142", "453"],
+            [day("2025-10-03"), "4001142", "471"],
+        ]
+        assert (trips["trip_type"] == "In service").all()
+
+    def test_keeps_every_stop_visit_of_the_route(self):
+        # the route-0 records carry no stop, so filtering loses no visit
+        unfiltered = convert("midnight_tail.csv").stop_visits
+        filtered = convert("midnight_tail.csv", route="400").stop_visits
+        assert len(filtered) == len(unfiltered) == 4
 
 
 class TestFilterDates:

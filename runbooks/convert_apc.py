@@ -3,9 +3,9 @@
 Reads every APC CSV given (local or gs://) in one pass, since the monthly files
 are cut at clock midnight and trips continue across them. Then it:
 
-1. keeps one route's trips, if ``--route`` is given, and only the service
-   dates in ``--dates``, if given. Both apply before any warehouse query, so
-   the queries cover only the trips kept
+1. keeps one route's records (by ``current_route_id``), if ``--route`` is given,
+   and only the service dates in ``--dates``, if given. Both apply before any
+   warehouse query, so the queries cover only the trips kept
 2. looks up each trip's pattern and scheduled stops in the Cal-ITP warehouse,
    adding skipped visits for stops the bus passed
 3. marks timepoints, if ``--timepoints`` is given
@@ -122,9 +122,9 @@ def main(argv: list[str] | None = None) -> None:
     dates = parse_dates(args.dates) if args.dates else None
     paths = expand(args.apc)
     print(f"reading {len(paths)} APC file(s): {', '.join(paths)}")
-    tables = apc_samtrans.convert(paths)
+    # the route is kept record by record (current_route_id), before trips are built
+    tables = apc_samtrans.convert(paths, route=args.route)
     if args.route:
-        tables = apc_samtrans.filter_route(tables, args.route)
         print(f"kept route {args.route}: {len(tables.trips_performed):,} performed trips")
     if dates:
         # every file is still read, since a trip can continue into the next file
