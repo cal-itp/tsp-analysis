@@ -30,6 +30,7 @@ runbook = [
     "matplotlib>=3.9",
     "mapclassify>=2.8",
     "google-cloud-secret-manager>=2.20",
+    "ipywidgets>=8.1.9",
 ]
 
 [build-system]
