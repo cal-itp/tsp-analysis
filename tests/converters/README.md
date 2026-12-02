@@ -57,8 +57,13 @@ Rules these fixtures pin down, from what the full September extract shows:
   its time order with a null `scheduled_stop_sequence`. In a loop, repeat
   visits to a stop match its occurrences in order.
 - **Several vehicles on one trip** (about 1,000 trip/dates). Each vehicle is its
-  own performed trip, `<ext_trip_id>-<vehicle_id>`. `trip_id_scheduled` keeps
-  `ext_trip_id`.
+  own performed trip, `<ext_trip_id>-<vehicle_id>`. All of them get the same
+  `trip_id_scheduled`.
+- **Trip ids.** `ext_trip_id` is the GTFS `trip_short_name`, not the GTFS
+  `trip_id` (`14120203-151-Blocks-Weekday-60`). `trip_id_performed` keeps the APC
+  trip number. `trip_id_scheduled` is the GTFS `trip_id`: the converter leaves
+  it null, and `warehouse_gtfs.attach_patterns` fills it by matching
+  `trip_short_name`.
 - **Monthly files.** The extracts are split by the record's clock date, not
   service date. 40 trips on 9/30 continue into the October file, so all months
   are converted in one call. The edges of the extract are partial: service date

@@ -1,0 +1,881 @@
+interactions:
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- the schedule feed version in effect
+      on each service date. The feed can change\n-- part way through a window, and
+      its _valid_from is what partitions the\n-- feed-versioned tables (dim_stop_times),
+      so later queries take these as\n-- literals to keep their scans pruned\nselect\n    feeds.date
+      as service_date,\n    feeds.feed_key,\n    versions._valid_from as feed_valid_from\nfrom
+      mart_gtfs.fct_daily_schedule_feeds as feeds\ninner join mart_gtfs.dim_schedule_feeds
+      as versions\n    on versions.key = feeds.feed_key\nwhere feeds.date in (date
+      ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay Area 511 SamTrans Schedule''\norder
+      by service_date\n", "requestId": "91151039-5fb3-4866-9838-53f6c4031c89"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '823'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATETIME","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"},{"name":"feed_valid_from","type":"TIMESTAMP","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_VBmKiUmzxcnxWkRmtrqh2vBTIhJu","location":"us-west2"},"totalRows":"1","rows":[{"f":[{"v":"2025-09-02T00:00:00"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":"1755831690152012"}]}],"totalBytesProcessed":"0","jobComplete":true,"cacheHit":true,"queryId":"job_VBmKiUmzxcnxWkRmtrqh2vBTIhJu","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"0","location":"us-west2","creationTime":"1796237739548","startTime":"1796237739589","endTime":"1796237739641","pageRowCount":"1","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:39 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '796'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_VBmKiUmzxcnxWkRmtrqh2vBTIhJu?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"ZIKaVGDB8Lnng3NV/2JPvw==","id":"cal-itp-data-infra:us-west2.job_VBmKiUmzxcnxWkRmtrqh2vBTIhJu","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_VBmKiUmzxcnxWkRmtrqh2vBTIhJu?location=us-west2","configuration":{"query":{"query":"--
+        the schedule feed version in effect on each service date. The feed can change\n--
+        part way through a window, and its _valid_from is what partitions the\n--
+        feed-versioned tables (dim_stop_times), so later queries take these as\n--
+        literals to keep their scans pruned\nselect\n    feeds.date as service_date,\n    feeds.feed_key,\n    versions._valid_from
+        as feed_valid_from\nfrom mart_gtfs.fct_daily_schedule_feeds as feeds\ninner
+        join mart_gtfs.dim_schedule_feeds as versions\n    on versions.key = feeds.feed_key\nwhere
+        feeds.date in (date ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay
+        Area 511 SamTrans Schedule''\norder by service_date\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anon61b246fb4b6c05c871e6aa0b383c0ad4dc3b9d57bd625307c6206eb2d48bc114"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_VBmKiUmzxcnxWkRmtrqh2vBTIhJu","location":"us-west2"},"statistics":{"creationTime":"1796237739548","startTime":"1796237739589","endTime":"1796237739641","totalBytesProcessed":"0","query":{"totalBytesProcessed":"0","totalBytesBilled":"0","cacheHit":true,"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"QUERY_CACHE_HIT","message":"Search
+        indexes are not used because the query was cached."}]}}},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:39 GMT
+      ETag:
+      - ZIKaVGDB8Lnng3NV/2JPvw==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1983'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- each scheduled trip''s GTFS trip_id,
+      pattern (its GTFS shape), route and\n-- direction, on the feed version in effect
+      on its service date. A source knows\n-- the trip by its trip_short_name (the
+      APC trip number), so that is the lookup\nselect\n    trips.service_date,\n    trips.trip_short_name,\n    trips.trip_id,\n    trips.shape_id
+      as pattern_id,\n    trips.route_id,\n    trips.direction_id,\n    trips.feed_key\nfrom
+      mart_gtfs.fct_scheduled_trips as trips\nwhere trips.service_date in (date ''2025-09-02'')\n    and
+      trips.feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and trips.trip_short_name
+      in (''4001094'', ''4001100'')\norder by service_date, trip_short_name\n", "requestId":
+      "54d5a152-6bbc-4c56-b3cb-31aa40d4feac"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '847'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATE","mode":"NULLABLE"},{"name":"trip_short_name","type":"STRING","mode":"NULLABLE"},{"name":"trip_id","type":"STRING","mode":"NULLABLE"},{"name":"pattern_id","type":"STRING","mode":"NULLABLE"},{"name":"route_id","type":"STRING","mode":"NULLABLE"},{"name":"direction_id","type":"INTEGER","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_l7fZd60-DNYSt_kHgFbc7cnl5kgW","location":"us-west2"},"totalRows":"2","rows":[{"f":[{"v":"2025-09-02"},{"v":"4001094"},{"v":"14120272-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001100"},{"v":"14120203-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]}],"totalBytesProcessed":"0","jobComplete":true,"cacheHit":true,"queryId":"job_l7fZd60-DNYSt_kHgFbc7cnl5kgW","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"0","location":"us-west2","creationTime":"1796237739797","startTime":"1796237739833","endTime":"1796237739883","pageRowCount":"2","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:39 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1255'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_l7fZd60-DNYSt_kHgFbc7cnl5kgW?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"3yMm/WSC7mNucWvOJc9+gQ==","id":"cal-itp-data-infra:us-west2.job_l7fZd60-DNYSt_kHgFbc7cnl5kgW","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_l7fZd60-DNYSt_kHgFbc7cnl5kgW?location=us-west2","configuration":{"query":{"query":"--
+        each scheduled trip''s GTFS trip_id, pattern (its GTFS shape), route and\n--
+        direction, on the feed version in effect on its service date. A source knows\n--
+        the trip by its trip_short_name (the APC trip number), so that is the lookup\nselect\n    trips.service_date,\n    trips.trip_short_name,\n    trips.trip_id,\n    trips.shape_id
+        as pattern_id,\n    trips.route_id,\n    trips.direction_id,\n    trips.feed_key\nfrom
+        mart_gtfs.fct_scheduled_trips as trips\nwhere trips.service_date in (date
+        ''2025-09-02'')\n    and trips.feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and
+        trips.trip_short_name in (''4001094'', ''4001100'')\norder by service_date,
+        trip_short_name\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anona9fda9fdd3c8064ad0652ff2cd84cf139612ad409a52a81f5f16f4aeafe73d6c"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_l7fZd60-DNYSt_kHgFbc7cnl5kgW","location":"us-west2"},"statistics":{"creationTime":"1796237739797","startTime":"1796237739833","endTime":"1796237739883","totalBytesProcessed":"0","query":{"totalBytesProcessed":"0","totalBytesBilled":"0","cacheHit":true,"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"QUERY_CACHE_HIT","message":"Search
+        indexes are not used because the query was cached."}]}}},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:39 GMT
+      ETag:
+      - 3yMm/WSC7mNucWvOJc9+gQ==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '2007'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- the schedule feed version in effect
+      on each service date. The feed can change\n-- part way through a window, and
+      its _valid_from is what partitions the\n-- feed-versioned tables (dim_stop_times),
+      so later queries take these as\n-- literals to keep their scans pruned\nselect\n    feeds.date
+      as service_date,\n    feeds.feed_key,\n    versions._valid_from as feed_valid_from\nfrom
+      mart_gtfs.fct_daily_schedule_feeds as feeds\ninner join mart_gtfs.dim_schedule_feeds
+      as versions\n    on versions.key = feeds.feed_key\nwhere feeds.date in (date
+      ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay Area 511 SamTrans Schedule''\norder
+      by service_date\n", "requestId": "06f87ec7-ea3c-4268-aa91-9d80429a3bfb"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '823'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATETIME","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"},{"name":"feed_valid_from","type":"TIMESTAMP","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_LeWuTljM6vV-lE5AKM5THYASnsUb","location":"us-west2"},"totalRows":"1","rows":[{"f":[{"v":"2025-09-02T00:00:00"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":"1755831690152012"}]}],"totalBytesProcessed":"0","jobComplete":true,"cacheHit":true,"queryId":"job_LeWuTljM6vV-lE5AKM5THYASnsUb","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"0","location":"us-west2","creationTime":"1796237740009","startTime":"1796237740053","endTime":"1796237740104","pageRowCount":"1","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:40 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '796'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_LeWuTljM6vV-lE5AKM5THYASnsUb?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"XIln09JVdhsOoYAT1r8mjg==","id":"cal-itp-data-infra:us-west2.job_LeWuTljM6vV-lE5AKM5THYASnsUb","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_LeWuTljM6vV-lE5AKM5THYASnsUb?location=us-west2","configuration":{"query":{"query":"--
+        the schedule feed version in effect on each service date. The feed can change\n--
+        part way through a window, and its _valid_from is what partitions the\n--
+        feed-versioned tables (dim_stop_times), so later queries take these as\n--
+        literals to keep their scans pruned\nselect\n    feeds.date as service_date,\n    feeds.feed_key,\n    versions._valid_from
+        as feed_valid_from\nfrom mart_gtfs.fct_daily_schedule_feeds as feeds\ninner
+        join mart_gtfs.dim_schedule_feeds as versions\n    on versions.key = feeds.feed_key\nwhere
+        feeds.date in (date ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay
+        Area 511 SamTrans Schedule''\norder by service_date\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anon61b246fb4b6c05c871e6aa0b383c0ad4dc3b9d57bd625307c6206eb2d48bc114"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_LeWuTljM6vV-lE5AKM5THYASnsUb","location":"us-west2"},"statistics":{"creationTime":"1796237740009","startTime":"1796237740053","endTime":"1796237740104","totalBytesProcessed":"0","query":{"totalBytesProcessed":"0","totalBytesBilled":"0","cacheHit":true,"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"QUERY_CACHE_HIT","message":"Search
+        indexes are not used because the query was cached."}]}}},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:40 GMT
+      ETag:
+      - XIln09JVdhsOoYAT1r8mjg==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1983'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- each pattern''s geometry as an array
+      of WKT points. A shape does not change\n-- within a feed version, so one row
+      per shape and feed\nselect shape_id as pattern_id, feed_key, any_value(pt_array)
+      as pt_array\nfrom mart_gtfs.fct_daily_scheduled_shapes\nwhere service_date in
+      (date ''2025-09-02'')\n    and feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and
+      shape_id in (''SamTrans232:ECR1189'')\ngroup by pattern_id, feed_key\norder
+      by pattern_id, feed_key\n", "requestId": "32e810d6-4e10-4ccd-bf8b-8f63da982d4e"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '633'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"pattern_id","type":"STRING","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"},{"name":"pt_array","type":"GEOGRAPHY","mode":"REPEATED"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_kTXnqaPLqES4ZjaDf1BDALtbeOgT","location":"us-west2"},"totalRows":"1","rows":[{"f":[{"v":"SamTrans232:ECR1189"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":[{"v":"POINT(-122.165986
+        37.443948)"},{"v":"POINT(-122.165782 37.443823)"},{"v":"POINT(-122.165707
+        37.443745)"},{"v":"POINT(-122.165698 37.443719)"},{"v":"POINT(-122.165652
+        37.443647)"},{"v":"POINT(-122.165578 37.44357)"},{"v":"POINT(-122.165466 37.443469)"},{"v":"POINT(-122.16529
+        37.443387)"},{"v":"POINT(-122.164859 37.443092)"},{"v":"POINT(-122.164852
+        37.443079)"},{"v":"POINT(-122.164868 37.443071)"},{"v":"POINT(-122.164947
+        37.443033)"},{"v":"POINT(-122.165039 37.442953)"},{"v":"POINT(-122.165254
+        37.442723)"},{"v":"POINT(-122.165301 37.44264)"},{"v":"POINT(-122.165326 37.442557)"},{"v":"POINT(-122.16534
+        37.442531)"},{"v":"POINT(-122.165378 37.442509)"},{"v":"POINT(-122.165409
+        37.442498)"},{"v":"POINT(-122.16547 37.442498)"},{"v":"POINT(-122.165579 37.442525)"},{"v":"POINT(-122.166266
+        37.442938)"},{"v":"POINT(-122.16672 37.443249)"},{"v":"POINT(-122.167482 37.443812)"},{"v":"POINT(-122.167641
+        37.443878)"},{"v":"POINT(-122.16812 37.44423)"},{"v":"POINT(-122.168339 37.444394)"},{"v":"POINT(-122.168339
+        37.444394)"},{"v":"POINT(-122.168604 37.444594)"},{"v":"POINT(-122.168756
+        37.444704)"},{"v":"POINT(-122.169269 37.445078)"},{"v":"POINT(-122.169584
+        37.44532)"},{"v":"POINT(-122.170176 37.445772)"},{"v":"POINT(-122.170952 37.446364)"},{"v":"POINT(-122.171014
+        37.44642)"},{"v":"POINT(-122.171178 37.446565)"},{"v":"POINT(-122.17146 37.44678)"},{"v":"POINT(-122.171501
+        37.446819)"},{"v":"POINT(-122.171565 37.44687)"},{"v":"POINT(-122.171812 37.447033)"},{"v":"POINT(-122.171899
+        37.447097)"},{"v":"POINT(-122.172012 37.44718)"},{"v":"POINT(-122.172928 37.447786)"},{"v":"POINT(-122.173128
+        37.447912)"},{"v":"POINT(-122.173853 37.448367)"},{"v":"POINT(-122.174021
+        37.448465)"},{"v":"POINT(-122.174128 37.448541)"},{"v":"POINT(-122.174996
+        37.449109)"},{"v":"POINT(-122.176116 37.449847)"},{"v":"POINT(-122.17714 37.450491)"},{"v":"POINT(-122.178056
+        37.451063)"},{"v":"POINT(-122.178056 37.451063)"},{"v":"POINT(-122.178349
+        37.451247)"},{"v":"POINT(-122.178955 37.451588)"},{"v":"POINT(-122.179188
+        37.451725)"},{"v":"POINT(-122.179512 37.451907)"},{"v":"POINT(-122.179708
+        37.452011)"},{"v":"POINT(-122.180003 37.452152)"},{"v":"POINT(-122.180527
+        37.452412)"},{"v":"POINT(-122.181646 37.452975)"},{"v":"POINT(-122.181711
+        37.453007)"},{"v":"POINT(-122.181888 37.453095)"},{"v":"POINT(-122.18217 37.453232)"},{"v":"POINT(-122.18217
+        37.453232)"},{"v":"POINT(-122.182957 37.453615)"},{"v":"POINT(-122.184357
+        37.454321)"},{"v":"POINT(-122.186752 37.455497)"},{"v":"POINT(-122.186781
+        37.455508)"},{"v":"POINT(-122.187504 37.455874)"},{"v":"POINT(-122.187688
+        37.455972)"},{"v":"POINT(-122.188717 37.456488)"},{"v":"POINT(-122.189884
+        37.457063)"},{"v":"POINT(-122.190703 37.457476)"},{"v":"POINT(-122.190921
+        37.457583)"},{"v":"POINT(-122.190921 37.457583)"},{"v":"POINT(-122.191908
+        37.458069)"},{"v":"POINT(-122.192006 37.458115)"},{"v":"POINT(-122.192159
+        37.458196)"},{"v":"POINT(-122.192579 37.458391)"},{"v":"POINT(-122.19367 37.458948)"},{"v":"POINT(-122.194634
+        37.459427)"},{"v":"POINT(-122.195387 37.459817)"},{"v":"POINT(-122.195387
+        37.459817)"},{"v":"POINT(-122.195516 37.459884)"},{"v":"POINT(-122.196223
+        37.46022)"},{"v":"POINT(-122.196522 37.460374)"},{"v":"POINT(-122.197486 37.460832)"},{"v":"POINT(-122.198433
+        37.461308)"},{"v":"POINT(-122.198568 37.461374)"},{"v":"POINT(-122.199656
+        37.461919)"},{"v":"POINT(-122.20013 37.462166)"},{"v":"POINT(-122.20044 37.462308)"},{"v":"POINT(-122.201184
+        37.462687)"},{"v":"POINT(-122.20147 37.46284)"},{"v":"POINT(-122.202368 37.463287)"},{"v":"POINT(-122.202956
+        37.463573)"},{"v":"POINT(-122.204683 37.464443)"},{"v":"POINT(-122.204906
+        37.464539)"},{"v":"POINT(-122.205 37.464583)"},{"v":"POINT(-122.205292 37.464734)"},{"v":"POINT(-122.205608
+        37.46491)"},{"v":"POINT(-122.205802 37.465013)"},{"v":"POINT(-122.206089 37.465187)"},{"v":"POINT(-122.206356
+        37.465353)"},{"v":"POINT(-122.206586 37.46551)"},{"v":"POINT(-122.206804 37.465655)"},{"v":"POINT(-122.206878
+        37.465703)"},{"v":"POINT(-122.207014 37.465794)"},{"v":"POINT(-122.207359
+        37.466046)"},{"v":"POINT(-122.207582 37.466208)"},{"v":"POINT(-122.207853
+        37.466413)"},{"v":"POINT(-122.208015 37.466525)"},{"v":"POINT(-122.20892 37.467239)"},{"v":"POINT(-122.209332
+        37.467541)"},{"v":"POINT(-122.209503 37.46766)"},{"v":"POINT(-122.209503 37.46766)"},{"v":"POINT(-122.209708
+        37.467804)"},{"v":"POINT(-122.210677 37.468512)"},{"v":"POINT(-122.211791
+        37.469303)"},{"v":"POINT(-122.212202 37.469592)"},{"v":"POINT(-122.212785
+        37.470007)"},{"v":"POINT(-122.213153 37.470276)"},{"v":"POINT(-122.213257
+        37.470349)"},{"v":"POINT(-122.213257 37.470349)"},{"v":"POINT(-122.213663
+        37.470634)"},{"v":"POINT(-122.21437 37.471154)"},{"v":"POINT(-122.214842 37.471493)"},{"v":"POINT(-122.215369
+        37.471883)"},{"v":"POINT(-122.215603 37.472049)"},{"v":"POINT(-122.21608 37.472392)"},{"v":"POINT(-122.216782
+        37.472916)"},{"v":"POINT(-122.217162 37.473185)"},{"v":"POINT(-122.218128
+        37.473886)"},{"v":"POINT(-122.218406 37.474089)"},{"v":"POINT(-122.218406
+        37.474089)"},{"v":"POINT(-122.219284 37.474731)"},{"v":"POINT(-122.219828
+        37.475109)"},{"v":"POINT(-122.220295 37.475451)"},{"v":"POINT(-122.220434
+        37.475551)"},{"v":"POINT(-122.220735 37.475763)"},{"v":"POINT(-122.220815
+        37.475826)"},{"v":"POINT(-122.221182 37.476094)"},{"v":"POINT(-122.221236
+        37.476135)"},{"v":"POINT(-122.221392 37.476243)"},{"v":"POINT(-122.221588
+        37.476384)"},{"v":"POINT(-122.221728 37.47647)"},{"v":"POINT(-122.221861 37.476553)"},{"v":"POINT(-122.221945
+        37.47661)"},{"v":"POINT(-122.222006 37.476648)"},{"v":"POINT(-122.222244 37.476813)"},{"v":"POINT(-122.222309
+        37.476856)"},{"v":"POINT(-122.222416 37.47693)"},{"v":"POINT(-122.22269 37.477135)"},{"v":"POINT(-122.223257
+        37.477536)"},{"v":"POINT(-122.223395 37.477643)"},{"v":"POINT(-122.223825
+        37.47797)"},{"v":"POINT(-122.223907 37.478032)"},{"v":"POINT(-122.223907 37.478032)"},{"v":"POINT(-122.224047
+        37.478142)"},{"v":"POINT(-122.22427 37.478299)"},{"v":"POINT(-122.224857 37.478718)"},{"v":"POINT(-122.225491
+        37.479158)"},{"v":"POINT(-122.225796 37.479389)"},{"v":"POINT(-122.22647 37.479874)"},{"v":"POINT(-122.226684
+        37.480034)"},{"v":"POINT(-122.227098 37.480332)"},{"v":"POINT(-122.227242
+        37.480428)"},{"v":"POINT(-122.227242 37.480428)"},{"v":"POINT(-122.227479
+        37.480588)"},{"v":"POINT(-122.228724 37.481483)"},{"v":"POINT(-122.22908 37.481747)"},{"v":"POINT(-122.229589
+        37.482107)"},{"v":"POINT(-122.229787 37.48226)"},{"v":"POINT(-122.230039 37.482443)"},{"v":"POINT(-122.230421
+        37.482728)"},{"v":"POINT(-122.230511 37.482792)"},{"v":"POINT(-122.231359
+        37.483389)"},{"v":"POINT(-122.231453 37.483455)"},{"v":"POINT(-122.231453
+        37.483455)"},{"v":"POINT(-122.232441 37.48416)"},{"v":"POINT(-122.232948 37.48454)"},{"v":"POINT(-122.23287
+        37.484597)"},{"v":"POINT(-122.232797 37.484614)"},{"v":"POINT(-122.232645
+        37.484726)"},{"v":"POINT(-122.232432 37.484933)"},{"v":"POINT(-122.232422
+        37.484977)"},{"v":"POINT(-122.232109 37.485273)"},{"v":"POINT(-122.231962
+        37.485455)"},{"v":"POINT(-122.23244 37.485749)"},{"v":"POINT(-122.232601 37.485852)"},{"v":"POINT(-122.232621
+        37.485878)"},{"v":"POINT(-122.232619 37.485937)"},{"v":"POINT(-122.232525
+        37.486026)"},{"v":"POINT(-122.232515 37.486036)"},{"v":"POINT(-122.232494
+        37.486057)"},{"v":"POINT(-122.232446 37.486104)"},{"v":"POINT(-122.231974
+        37.485808)"},{"v":"POINT(-122.231974 37.485808)"},{"v":"POINT(-122.231867
+        37.48574)"},{"v":"POINT(-122.231851 37.485598)"},{"v":"POINT(-122.231869 37.485571)"},{"v":"POINT(-122.231903
+        37.48553)"},{"v":"POINT(-122.231962 37.485455)"},{"v":"POINT(-122.232109 37.485273)"},{"v":"POINT(-122.232422
+        37.484977)"},{"v":"POINT(-122.232485 37.484963)"},{"v":"POINT(-122.232702
+        37.484778)"},{"v":"POINT(-122.232852 37.484665)"},{"v":"POINT(-122.23287 37.484597)"},{"v":"POINT(-122.232948
+        37.48454)"},{"v":"POINT(-122.23312 37.484686)"},{"v":"POINT(-122.233594 37.485075)"},{"v":"POINT(-122.233877
+        37.485348)"},{"v":"POINT(-122.233877 37.485348)"},{"v":"POINT(-122.234086
+        37.48555)"},{"v":"POINT(-122.23486 37.486198)"},{"v":"POINT(-122.236005 37.487208)"},{"v":"POINT(-122.236283
+        37.487446)"},{"v":"POINT(-122.236283 37.487446)"},{"v":"POINT(-122.237209
+        37.488244)"},{"v":"POINT(-122.237952 37.488909)"},{"v":"POINT(-122.239468
+        37.490242)"},{"v":"POINT(-122.239722 37.490484)"},{"v":"POINT(-122.240068
+        37.490764)"},{"v":"POINT(-122.240182 37.490849)"},{"v":"POINT(-122.240182
+        37.490849)"},{"v":"POINT(-122.240365 37.490987)"},{"v":"POINT(-122.240647
+        37.49117)"},{"v":"POINT(-122.240886 37.491297)"},{"v":"POINT(-122.241291 37.491481)"},{"v":"POINT(-122.241593
+        37.491619)"},{"v":"POINT(-122.241899 37.491799)"},{"v":"POINT(-122.242238
+        37.492024)"},{"v":"POINT(-122.242797 37.492469)"},{"v":"POINT(-122.243673
+        37.493178)"},{"v":"POINT(-122.244248 37.49364)"},{"v":"POINT(-122.244375 37.493744)"},{"v":"POINT(-122.244577
+        37.493905)"},{"v":"POINT(-122.245529 37.494687)"},{"v":"POINT(-122.245832
+        37.494954)"},{"v":"POINT(-122.245832 37.494954)"},{"v":"POINT(-122.246593
+        37.495628)"},{"v":"POINT(-122.247305 37.496269)"},{"v":"POINT(-122.24769 37.496585)"},{"v":"POINT(-122.248634
+        37.497431)"},{"v":"POINT(-122.248789 37.497565)"},{"v":"POINT(-122.248819
+        37.497591)"},{"v":"POINT(-122.248819 37.497591)"},{"v":"POINT(-122.25011 37.498739)"},{"v":"POINT(-122.250183
+        37.498803)"},{"v":"POINT(-122.250503 37.49908)"},{"v":"POINT(-122.250662 37.499216)"},{"v":"POINT(-122.250701
+        37.499252)"},{"v":"POINT(-122.250883 37.499405)"},{"v":"POINT(-122.251545
+        37.500012)"},{"v":"POINT(-122.251591 37.500042)"},{"v":"POINT(-122.251784
+        37.500227)"},{"v":"POINT(-122.252394 37.500736)"},{"v":"POINT(-122.25246 37.500794)"},{"v":"POINT(-122.252742
+        37.50104)"},{"v":"POINT(-122.252742 37.50104)"},{"v":"POINT(-122.253134 37.501383)"},{"v":"POINT(-122.253887
+        37.502001)"},{"v":"POINT(-122.253949 37.502062)"},{"v":"POINT(-122.254735
+        37.502729)"},{"v":"POINT(-122.255338 37.503208)"},{"v":"POINT(-122.25571 37.503519)"},{"v":"POINT(-122.25571
+        37.503519)"},{"v":"POINT(-122.255973 37.503739)"},{"v":"POINT(-122.256081
+        37.503833)"},{"v":"POINT(-122.256888 37.50451)"},{"v":"POINT(-122.258653 37.505993)"},{"v":"POINT(-122.259213
+        37.506444)"},{"v":"POINT(-122.259274 37.506495)"},{"v":"POINT(-122.259274
+        37.506495)"},{"v":"POINT(-122.259387 37.506591)"},{"v":"POINT(-122.259809
+        37.506962)"},{"v":"POINT(-122.260062 37.507184)"},{"v":"POINT(-122.260186
+        37.507282)"},{"v":"POINT(-122.260273 37.507359)"},{"v":"POINT(-122.260636
+        37.507657)"},{"v":"POINT(-122.261787 37.508599)"},{"v":"POINT(-122.261928
+        37.50873)"},{"v":"POINT(-122.2626 37.509274)"},{"v":"POINT(-122.26336 37.50989)"},{"v":"POINT(-122.26393
+        37.510292)"},{"v":"POINT(-122.264472 37.510665)"},{"v":"POINT(-122.264844
+        37.510915)"},{"v":"POINT(-122.264844 37.510915)"},{"v":"POINT(-122.266301
+        37.511896)"},{"v":"POINT(-122.267379 37.512878)"},{"v":"POINT(-122.267491
+        37.512995)"},{"v":"POINT(-122.267662 37.513186)"},{"v":"POINT(-122.268027
+        37.513636)"},{"v":"POINT(-122.2684 37.51402)"},{"v":"POINT(-122.268456 37.514083)"},{"v":"POINT(-122.268456
+        37.514083)"},{"v":"POINT(-122.268808 37.514479)"},{"v":"POINT(-122.269178
+        37.514864)"},{"v":"POINT(-122.26952 37.515175)"},{"v":"POINT(-122.26984 37.515455)"},{"v":"POINT(-122.271036
+        37.516423)"},{"v":"POINT(-122.271891 37.51712)"},{"v":"POINT(-122.271978 37.517199)"},{"v":"POINT(-122.272412
+        37.517564)"},{"v":"POINT(-122.272554 37.517682)"},{"v":"POINT(-122.272554
+        37.517682)"},{"v":"POINT(-122.273756 37.518694)"},{"v":"POINT(-122.274424
+        37.519247)"},{"v":"POINT(-122.275098 37.519806)"},{"v":"POINT(-122.275878
+        37.520453)"},{"v":"POINT(-122.276516 37.520962)"},{"v":"POINT(-122.276744
+        37.521144)"},{"v":"POINT(-122.276744 37.521144)"},{"v":"POINT(-122.277078
+        37.521411)"},{"v":"POINT(-122.277566 37.5218)"},{"v":"POINT(-122.27769 37.521837)"},{"v":"POINT(-122.278064
+        37.522138)"},{"v":"POINT(-122.278501 37.522502)"},{"v":"POINT(-122.278531
+        37.522634)"},{"v":"POINT(-122.279201 37.523206)"},{"v":"POINT(-122.280194
+        37.524076)"},{"v":"POINT(-122.281614 37.525278)"},{"v":"POINT(-122.281773
+        37.525407)"},{"v":"POINT(-122.282047 37.52563)"},{"v":"POINT(-122.282196 37.525759)"},{"v":"POINT(-122.282938
+        37.526297)"},{"v":"POINT(-122.283274 37.52652)"},{"v":"POINT(-122.283274 37.52652)"},{"v":"POINT(-122.283582
+        37.526725)"},{"v":"POINT(-122.28479 37.527548)"},{"v":"POINT(-122.285442 37.528012)"},{"v":"POINT(-122.285786
+        37.528246)"},{"v":"POINT(-122.285828 37.528269)"},{"v":"POINT(-122.286609
+        37.528777)"},{"v":"POINT(-122.287144 37.529132)"},{"v":"POINT(-122.287198
+        37.529172)"},{"v":"POINT(-122.287293 37.529235)"},{"v":"POINT(-122.28738 37.529285)"},{"v":"POINT(-122.287415
+        37.529307)"},{"v":"POINT(-122.287538 37.529325)"},{"v":"POINT(-122.287912
+        37.529584)"},{"v":"POINT(-122.28805 37.529679)"},{"v":"POINT(-122.289024 37.530341)"},{"v":"POINT(-122.289119
+        37.530405)"},{"v":"POINT(-122.289271 37.530507)"},{"v":"POINT(-122.289463
+        37.530638)"},{"v":"POINT(-122.289463 37.530638)"},{"v":"POINT(-122.290009
+        37.531011)"},{"v":"POINT(-122.291311 37.531921)"},{"v":"POINT(-122.291877
+        37.532349)"},{"v":"POINT(-122.291918 37.532461)"},{"v":"POINT(-122.292577
+        37.532946)"},{"v":"POINT(-122.293332 37.533513)"},{"v":"POINT(-122.293426
+        37.533586)"},{"v":"POINT(-122.294117 37.534124)"},{"v":"POINT(-122.294436
+        37.534387)"},{"v":"POINT(-122.294436 37.534387)"},{"v":"POINT(-122.294599
+        37.534523)"},{"v":"POINT(-122.295252 37.535113)"},{"v":"POINT(-122.295551
+        37.535383)"},{"v":"POINT(-122.295688 37.535612)"},{"v":"POINT(-122.295902
+        37.535842)"},{"v":"POINT(-122.296331 37.536262)"},{"v":"POINT(-122.297126
+        37.536938)"},{"v":"POINT(-122.297331 37.537145)"},{"v":"POINT(-122.297378
+        37.537192)"},{"v":"POINT(-122.297422 37.537237)"},{"v":"POINT(-122.297472
+        37.537287)"},{"v":"POINT(-122.297608 37.537424)"},{"v":"POINT(-122.298135
+        37.537844)"},{"v":"POINT(-122.298135 37.537844)"},{"v":"POINT(-122.299083
+        37.538601)"},{"v":"POINT(-122.299568 37.538973)"},{"v":"POINT(-122.299929
+        37.539176)"},{"v":"POINT(-122.300021 37.539249)"},{"v":"POINT(-122.300969
+        37.54008)"},{"v":"POINT(-122.300969 37.54008)"},{"v":"POINT(-122.301085 37.540183)"},{"v":"POINT(-122.301652
+        37.540688)"},{"v":"POINT(-122.302725 37.541704)"},{"v":"POINT(-122.302909
+        37.541869)"},{"v":"POINT(-122.302978 37.541941)"},{"v":"POINT(-122.302978
+        37.541941)"},{"v":"POINT(-122.302989 37.541954)"},{"v":"POINT(-122.303651
+        37.542629)"},{"v":"POINT(-122.303753 37.542743)"},{"v":"POINT(-122.304021
+        37.543009)"},{"v":"POINT(-122.3045 37.543484)"},{"v":"POINT(-122.304985 37.543933)"},{"v":"POINT(-122.305543
+        37.544429)"},{"v":"POINT(-122.305637 37.544506)"},{"v":"POINT(-122.305783
+        37.544639)"},{"v":"POINT(-122.305867 37.544711)"},{"v":"POINT(-122.305867
+        37.544711)"},{"v":"POINT(-122.305936 37.544772)"},{"v":"POINT(-122.306139
+        37.54496)"},{"v":"POINT(-122.30693 37.545701)"},{"v":"POINT(-122.307683 37.546382)"},{"v":"POINT(-122.307903
+        37.546591)"},{"v":"POINT(-122.308563 37.547194)"},{"v":"POINT(-122.308969
+        37.547575)"},{"v":"POINT(-122.30934 37.547928)"},{"v":"POINT(-122.309797 37.548348)"},{"v":"POINT(-122.310163
+        37.548671)"},{"v":"POINT(-122.310163 37.548671)"},{"v":"POINT(-122.310428
+        37.548906)"},{"v":"POINT(-122.311092 37.549518)"},{"v":"POINT(-122.311179
+        37.549602)"},{"v":"POINT(-122.31135 37.549767)"},{"v":"POINT(-122.311589 37.549967)"},{"v":"POINT(-122.311797
+        37.550166)"},{"v":"POINT(-122.311874 37.550239)"},{"v":"POINT(-122.312012
+        37.550361)"},{"v":"POINT(-122.312155 37.55049)"},{"v":"POINT(-122.31261 37.550897)"},{"v":"POINT(-122.312694
+        37.550975)"},{"v":"POINT(-122.313701 37.551885)"},{"v":"POINT(-122.314066
+        37.552222)"},{"v":"POINT(-122.314297 37.552436)"},{"v":"POINT(-122.314297
+        37.552436)"},{"v":"POINT(-122.314528 37.552652)"},{"v":"POINT(-122.314914
+        37.553)"},{"v":"POINT(-122.315243 37.553311)"},{"v":"POINT(-122.315697 37.553721)"},{"v":"POINT(-122.31597
+        37.55399)"},{"v":"POINT(-122.316438 37.554427)"},{"v":"POINT(-122.316724 37.554695)"},{"v":"POINT(-122.317322
+        37.555224)"},{"v":"POINT(-122.317492 37.555374)"},{"v":"POINT(-122.318235
+        37.556068)"},{"v":"POINT(-122.318438 37.556253)"},{"v":"POINT(-122.318438
+        37.556253)"},{"v":"POINT(-122.318906 37.556682)"},{"v":"POINT(-122.319061
+        37.556826)"},{"v":"POINT(-122.319441 37.557173)"},{"v":"POINT(-122.319612
+        37.557322)"},{"v":"POINT(-122.319669 37.557373)"},{"v":"POINT(-122.32058 37.558199)"},{"v":"POINT(-122.320716
+        37.558309)"},{"v":"POINT(-122.32079 37.558369)"},{"v":"POINT(-122.321707 37.559176)"},{"v":"POINT(-122.322021
+        37.559457)"},{"v":"POINT(-122.322055 37.559487)"},{"v":"POINT(-122.322055
+        37.559487)"},{"v":"POINT(-122.322249 37.559661)"},{"v":"POINT(-122.323491
+        37.560798)"},{"v":"POINT(-122.324428 37.561682)"},{"v":"POINT(-122.324673
+        37.561906)"},{"v":"POINT(-122.324673 37.561906)"},{"v":"POINT(-122.325103
+        37.562301)"},{"v":"POINT(-122.325934 37.563054)"},{"v":"POINT(-122.32627 37.563359)"},{"v":"POINT(-122.326657
+        37.563739)"},{"v":"POINT(-122.326747 37.563798)"},{"v":"POINT(-122.326854
+        37.563828)"},{"v":"POINT(-122.326906 37.563877)"},{"v":"POINT(-122.326945
+        37.563914)"},{"v":"POINT(-122.327083 37.564043)"},{"v":"POINT(-122.32711 37.564072)"},{"v":"POINT(-122.32711
+        37.564072)"},{"v":"POINT(-122.327173 37.564145)"},{"v":"POINT(-122.327257
+        37.564257)"},{"v":"POINT(-122.327327 37.564356)"},{"v":"POINT(-122.32738 37.56444)"},{"v":"POINT(-122.327472
+        37.564595)"},{"v":"POINT(-122.327959 37.565244)"},{"v":"POINT(-122.328043
+        37.565339)"},{"v":"POINT(-122.328071 37.565367)"},{"v":"POINT(-122.32809 37.565386)"},{"v":"POINT(-122.328151
+        37.565458)"},{"v":"POINT(-122.32883 37.566099)"},{"v":"POINT(-122.329212 37.566463)"},{"v":"POINT(-122.329609
+        37.566755)"},{"v":"POINT(-122.329997 37.56698)"},{"v":"POINT(-122.330603 37.56733)"},{"v":"POINT(-122.330603
+        37.56733)"},{"v":"POINT(-122.330882 37.567492)"},{"v":"POINT(-122.331859 37.568087)"},{"v":"POINT(-122.332186
+        37.568289)"},{"v":"POINT(-122.332777 37.568636)"},{"v":"POINT(-122.33313 37.568845)"},{"v":"POINT(-122.333636
+        37.569109)"},{"v":"POINT(-122.334239 37.569376)"},{"v":"POINT(-122.334366
+        37.569432)"},{"v":"POINT(-122.334698 37.569577)"},{"v":"POINT(-122.335369
+        37.569885)"},{"v":"POINT(-122.335416 37.569905)"},{"v":"POINT(-122.335669
+        37.570023)"},{"v":"POINT(-122.335669 37.570023)"},{"v":"POINT(-122.335719
+        37.570047)"},{"v":"POINT(-122.33653 37.570442)"},{"v":"POINT(-122.336566 37.570459)"},{"v":"POINT(-122.336707
+        37.570539)"},{"v":"POINT(-122.33727 37.570896)"},{"v":"POINT(-122.337619 37.571142)"},{"v":"POINT(-122.3379
+        37.571327)"},{"v":"POINT(-122.338166 37.571511)"},{"v":"POINT(-122.338166
+        37.571511)"},{"v":"POINT(-122.338507 37.571749)"},{"v":"POINT(-122.338606
+        37.571817)"},{"v":"POINT(-122.33884 37.571981)"},{"v":"POINT(-122.339546 37.572494)"},{"v":"POINT(-122.339708
+        37.572609)"},{"v":"POINT(-122.340137 37.572897)"},{"v":"POINT(-122.340648
+        37.573244)"},{"v":"POINT(-122.340845 37.573384)"},{"v":"POINT(-122.340845
+        37.573384)"},{"v":"POINT(-122.341441 37.573809)"},{"v":"POINT(-122.341966
+        37.574155)"},{"v":"POINT(-122.342072 37.574214)"},{"v":"POINT(-122.342204
+        37.574289)"},{"v":"POINT(-122.343006 37.574509)"},{"v":"POINT(-122.343395
+        37.574615)"},{"v":"POINT(-122.344299 37.574851)"},{"v":"POINT(-122.345265
+        37.575115)"},{"v":"POINT(-122.346487 37.575439)"},{"v":"POINT(-122.34747 37.57569)"},{"v":"POINT(-122.347713
+        37.575754)"},{"v":"POINT(-122.347923 37.575811)"},{"v":"POINT(-122.348066
+        37.575847)"},{"v":"POINT(-122.348066 37.575847)"},{"v":"POINT(-122.348819
+        37.57604)"},{"v":"POINT(-122.34917 37.576127)"},{"v":"POINT(-122.349506 37.576215)"},{"v":"POINT(-122.350085
+        37.57638)"},{"v":"POINT(-122.350175 37.576403)"},{"v":"POINT(-122.350485 37.576488)"},{"v":"POINT(-122.350485
+        37.576488)"},{"v":"POINT(-122.351321 37.576719)"},{"v":"POINT(-122.35154 37.576785)"},{"v":"POINT(-122.352119
+        37.57693)"},{"v":"POINT(-122.352695 37.577082)"},{"v":"POINT(-122.352936 37.577152)"},{"v":"POINT(-122.354027
+        37.577425)"},{"v":"POINT(-122.354224 37.577485)"},{"v":"POINT(-122.354415
+        37.577581)"},{"v":"POINT(-122.354513 37.577637)"},{"v":"POINT(-122.355228
+        37.578027)"},{"v":"POINT(-122.355472 37.578161)"},{"v":"POINT(-122.355974
+        37.578435)"},{"v":"POINT(-122.356357 37.57865)"},{"v":"POINT(-122.35659 37.57878)"},{"v":"POINT(-122.35659
+        37.57878)"},{"v":"POINT(-122.356946 37.578979)"},{"v":"POINT(-122.357013 37.57902)"},{"v":"POINT(-122.358005
+        37.579573)"},{"v":"POINT(-122.358329 37.579753)"},{"v":"POINT(-122.358905
+        37.580058)"},{"v":"POINT(-122.359164 37.580206)"},{"v":"POINT(-122.359355
+        37.580313)"},{"v":"POINT(-122.359765 37.58054)"},{"v":"POINT(-122.360682 37.581057)"},{"v":"POINT(-122.360903
+        37.581187)"},{"v":"POINT(-122.361087 37.581287)"},{"v":"POINT(-122.361735
+        37.581652)"},{"v":"POINT(-122.362077 37.581839)"},{"v":"POINT(-122.362184
+        37.581901)"},{"v":"POINT(-122.362308 37.581966)"},{"v":"POINT(-122.362817
+        37.582243)"},{"v":"POINT(-122.362817 37.582243)"},{"v":"POINT(-122.363139
+        37.582418)"},{"v":"POINT(-122.363836 37.582814)"},{"v":"POINT(-122.364087
+        37.582968)"},{"v":"POINT(-122.366056 37.584051)"},{"v":"POINT(-122.366056
+        37.584051)"},{"v":"POINT(-122.366231 37.584148)"},{"v":"POINT(-122.366321
+        37.5842)"},{"v":"POINT(-122.367015 37.584594)"},{"v":"POINT(-122.36803 37.585188)"},{"v":"POINT(-122.368838
+        37.585657)"},{"v":"POINT(-122.369143 37.585831)"},{"v":"POINT(-122.369265
+        37.58591)"},{"v":"POINT(-122.369497 37.586045)"},{"v":"POINT(-122.369641 37.586126)"},{"v":"POINT(-122.369929
+        37.586304)"},{"v":"POINT(-122.370252 37.586498)"},{"v":"POINT(-122.371089
+        37.586992)"},{"v":"POINT(-122.371913 37.587477)"},{"v":"POINT(-122.372231
+        37.587665)"},{"v":"POINT(-122.372231 37.587665)"},{"v":"POINT(-122.373347
+        37.588324)"},{"v":"POINT(-122.373798 37.588594)"},{"v":"POINT(-122.374375
+        37.588923)"},{"v":"POINT(-122.374595 37.589061)"},{"v":"POINT(-122.374866
+        37.589232)"},{"v":"POINT(-122.374913 37.589246)"},{"v":"POINT(-122.374936
+        37.589276)"},{"v":"POINT(-122.375071 37.58936)"},{"v":"POINT(-122.375644 37.589683)"},{"v":"POINT(-122.37596
+        37.589861)"},{"v":"POINT(-122.377449 37.590672)"},{"v":"POINT(-122.377911
+        37.590926)"},{"v":"POINT(-122.378281 37.591127)"},{"v":"POINT(-122.378281
+        37.591127)"},{"v":"POINT(-122.378564 37.591282)"},{"v":"POINT(-122.379052
+        37.591592)"},{"v":"POINT(-122.379641 37.591953)"},{"v":"POINT(-122.380182
+        37.592271)"},{"v":"POINT(-122.380533 37.592513)"},{"v":"POINT(-122.380935
+        37.592818)"},{"v":"POINT(-122.381736 37.593425)"},{"v":"POINT(-122.382127
+        37.593731)"},{"v":"POINT(-122.38242 37.593966)"},{"v":"POINT(-122.383169 37.594566)"},{"v":"POINT(-122.383218
+        37.594617)"},{"v":"POINT(-122.383308 37.594693)"},{"v":"POINT(-122.383308
+        37.594693)"},{"v":"POINT(-122.383416 37.594787)"},{"v":"POINT(-122.384184
+        37.595414)"},{"v":"POINT(-122.384382 37.595575)"},{"v":"POINT(-122.384483
+        37.595657)"},{"v":"POINT(-122.384622 37.59578)"},{"v":"POINT(-122.384669 37.595817)"},{"v":"POINT(-122.385093
+        37.596149)"},{"v":"POINT(-122.385452 37.596438)"},{"v":"POINT(-122.385712
+        37.59668)"},{"v":"POINT(-122.385991 37.596943)"},{"v":"POINT(-122.386118 37.597059)"},{"v":"POINT(-122.386118
+        37.597059)"},{"v":"POINT(-122.386323 37.597248)"},{"v":"POINT(-122.386414
+        37.597346)"},{"v":"POINT(-122.386532 37.597461)"},{"v":"POINT(-122.387077
+        37.598156)"},{"v":"POINT(-122.387202 37.598316)"},{"v":"POINT(-122.387294
+        37.598438)"},{"v":"POINT(-122.387398 37.598558)"},{"v":"POINT(-122.387748
+        37.598944)"},{"v":"POINT(-122.387899 37.599111)"},{"v":"POINT(-122.38827 37.599441)"},{"v":"POINT(-122.388316
+        37.59948)"},{"v":"POINT(-122.388316 37.59948)"},{"v":"POINT(-122.389152 37.600203)"},{"v":"POINT(-122.389542
+        37.600523)"},{"v":"POINT(-122.389873 37.600804)"},{"v":"POINT(-122.389873
+        37.600804)"},{"v":"POINT(-122.390739 37.601542)"},{"v":"POINT(-122.391226
+        37.601955)"},{"v":"POINT(-122.391645 37.602278)"},{"v":"POINT(-122.391763
+        37.602375)"},{"v":"POINT(-122.392464 37.602937)"},{"v":"POINT(-122.392817
+        37.603209)"},{"v":"POINT(-122.393382 37.603544)"},{"v":"POINT(-122.393605
+        37.603664)"},{"v":"POINT(-122.393741 37.603738)"},{"v":"POINT(-122.394135
+        37.603995)"},{"v":"POINT(-122.39416 37.604013)"},{"v":"POINT(-122.39416 37.604013)"},{"v":"POINT(-122.394334
+        37.604141)"},{"v":"POINT(-122.39495 37.604616)"},{"v":"POINT(-122.395802 37.605285)"},{"v":"POINT(-122.396304
+        37.605663)"},{"v":"POINT(-122.396706 37.605979)"},{"v":"POINT(-122.397349
+        37.606451)"},{"v":"POINT(-122.397466 37.606544)"},{"v":"POINT(-122.397761
+        37.606771)"},{"v":"POINT(-122.398149 37.607114)"},{"v":"POINT(-122.398553
+        37.607517)"},{"v":"POINT(-122.39882 37.607789)"},{"v":"POINT(-122.398885 37.607852)"},{"v":"POINT(-122.398885
+        37.607852)"},{"v":"POINT(-122.399602 37.608555)"},{"v":"POINT(-122.400947
+        37.609884)"},{"v":"POINT(-122.401481 37.610442)"},{"v":"POINT(-122.401809
+        37.610786)"},{"v":"POINT(-122.402165 37.611137)"},{"v":"POINT(-122.402222
+        37.611193)"},{"v":"POINT(-122.402474 37.611461)"},{"v":"POINT(-122.403101
+        37.612129)"},{"v":"POINT(-122.403516 37.612534)"},{"v":"POINT(-122.40368 37.612694)"},{"v":"POINT(-122.403745
+        37.612762)"},{"v":"POINT(-122.40378 37.612795)"},{"v":"POINT(-122.40378 37.612795)"},{"v":"POINT(-122.404259
+        37.613256)"},{"v":"POINT(-122.404826 37.613837)"},{"v":"POINT(-122.405006
+        37.614002)"},{"v":"POINT(-122.405452 37.614461)"},{"v":"POINT(-122.405733
+        37.614731)"},{"v":"POINT(-122.406061 37.61507)"},{"v":"POINT(-122.406453 37.615486)"},{"v":"POINT(-122.406655
+        37.615689)"},{"v":"POINT(-122.407229 37.616258)"},{"v":"POINT(-122.407646
+        37.616675)"},{"v":"POINT(-122.408016 37.617025)"},{"v":"POINT(-122.408392
+        37.617399)"},{"v":"POINT(-122.408657 37.617673)"},{"v":"POINT(-122.408752
+        37.617783)"},{"v":"POINT(-122.408828 37.617873)"},{"v":"POINT(-122.408828
+        37.617873)"},{"v":"POINT(-122.408949 37.618017)"},{"v":"POINT(-122.409182
+        37.618319)"},{"v":"POINT(-122.410013 37.619452)"},{"v":"POINT(-122.410579
+        37.620249)"},{"v":"POINT(-122.411037 37.620923)"},{"v":"POINT(-122.411179
+        37.621121)"},{"v":"POINT(-122.4112 37.621151)"},{"v":"POINT(-122.411404 37.621445)"},{"v":"POINT(-122.411486
+        37.621555)"},{"v":"POINT(-122.412497 37.622913)"},{"v":"POINT(-122.412497
+        37.622913)"},{"v":"POINT(-122.412565 37.623005)"},{"v":"POINT(-122.412884
+        37.623409)"},{"v":"POINT(-122.413084 37.623685)"},{"v":"POINT(-122.413933
+        37.624927)"},{"v":"POINT(-122.414192 37.625326)"},{"v":"POINT(-122.414247
+        37.625407)"},{"v":"POINT(-122.414247 37.625407)"},{"v":"POINT(-122.414447
+        37.625705)"},{"v":"POINT(-122.415198 37.626818)"},{"v":"POINT(-122.415258
+        37.626899)"},{"v":"POINT(-122.415599 37.62744)"},{"v":"POINT(-122.416471 37.628787)"},{"v":"POINT(-122.416543
+        37.628898)"},{"v":"POINT(-122.416698 37.629135)"},{"v":"POINT(-122.416698
+        37.629135)"},{"v":"POINT(-122.417235 37.629959)"},{"v":"POINT(-122.417687
+        37.630662)"},{"v":"POINT(-122.417795 37.63085)"},{"v":"POINT(-122.417847 37.630932)"},{"v":"POINT(-122.417929
+        37.631064)"},{"v":"POINT(-122.418005 37.63119)"},{"v":"POINT(-122.418118 37.631389)"},{"v":"POINT(-122.418307
+        37.631741)"},{"v":"POINT(-122.418389 37.631879)"},{"v":"POINT(-122.418529
+        37.63212)"},{"v":"POINT(-122.41874 37.632508)"},{"v":"POINT(-122.418912 37.632802)"},{"v":"POINT(-122.418937
+        37.632842)"},{"v":"POINT(-122.418982 37.632915)"},{"v":"POINT(-122.419021
+        37.632975)"},{"v":"POINT(-122.419088 37.63309)"},{"v":"POINT(-122.419149 37.633196)"},{"v":"POINT(-122.419255
+        37.633382)"},{"v":"POINT(-122.419331 37.633508)"},{"v":"POINT(-122.419592
+        37.633979)"},{"v":"POINT(-122.419669 37.634123)"},{"v":"POINT(-122.420046
+        37.634831)"},{"v":"POINT(-122.420295 37.635257)"},{"v":"POINT(-122.420307
+        37.635278)"},{"v":"POINT(-122.420575 37.635737)"},{"v":"POINT(-122.420697
+        37.63594)"},{"v":"POINT(-122.421072 37.63656)"},{"v":"POINT(-122.421222 37.636828)"},{"v":"POINT(-122.420761
+        37.637037)"},{"v":"POINT(-122.420542 37.637174)"},{"v":"POINT(-122.419919
+        37.637786)"},{"v":"POINT(-122.41927 37.638459)"},{"v":"POINT(-122.418967 37.638755)"},{"v":"POINT(-122.418604
+        37.639113)"},{"v":"POINT(-122.418479 37.639239)"},{"v":"POINT(-122.418417
+        37.6393)"},{"v":"POINT(-122.418396 37.639321)"},{"v":"POINT(-122.418213 37.639499)"},{"v":"POINT(-122.418107
+        37.639604)"},{"v":"POINT(-122.417895 37.639684)"},{"v":"POINT(-122.417697
+        37.639718)"},{"v":"POINT(-122.417581 37.639742)"},{"v":"POINT(-122.417495
+        37.639561)"},{"v":"POINT(-122.417422 37.639406)"},{"v":"POINT(-122.417004
+        37.638691)"},{"v":"POINT(-122.417004 37.638691)"},{"v":"POINT(-122.416875
+        37.638471)"},{"v":"POINT(-122.416856 37.638442)"},{"v":"POINT(-122.416676
+        37.638504)"},{"v":"POINT(-122.416475 37.638575)"},{"v":"POINT(-122.416363
+        37.638614)"},{"v":"POINT(-122.416777 37.639322)"},{"v":"POINT(-122.41681 37.639434)"},{"v":"POINT(-122.416834
+        37.639502)"},{"v":"POINT(-122.416853 37.639602)"},{"v":"POINT(-122.416945
+        37.639883)"},{"v":"POINT(-122.416972 37.639964)"},{"v":"POINT(-122.416972
+        37.639964)"},{"v":"POINT(-122.417543 37.639843)"},{"v":"POINT(-122.417834
+        37.639804)"},{"v":"POINT(-122.417969 37.639774)"},{"v":"POINT(-122.418119
+        37.639729)"},{"v":"POINT(-122.41822 37.639666)"},{"v":"POINT(-122.418328 37.639577)"},{"v":"POINT(-122.418458
+        37.63946)"},{"v":"POINT(-122.418524 37.639408)"},{"v":"POINT(-122.418634 37.639317)"},{"v":"POINT(-122.418737
+        37.639212)"},{"v":"POINT(-122.419093 37.638839)"},{"v":"POINT(-122.419378
+        37.63852)"},{"v":"POINT(-122.420045 37.637853)"},{"v":"POINT(-122.42066 37.637246)"},{"v":"POINT(-122.421143
+        37.637022)"},{"v":"POINT(-122.421304 37.636951)"},{"v":"POINT(-122.421798
+        37.63781)"},{"v":"POINT(-122.421798 37.63781)"},{"v":"POINT(-122.421827 37.637862)"},{"v":"POINT(-122.422376
+        37.638868)"},{"v":"POINT(-122.422561 37.63916)"},{"v":"POINT(-122.423092 37.639981)"},{"v":"POINT(-122.42313
+        37.640039)"},{"v":"POINT(-122.423381 37.640419)"},{"v":"POINT(-122.423409
+        37.64046)"},{"v":"POINT(-122.423595 37.640738)"},{"v":"POINT(-122.423842 37.641093)"},{"v":"POINT(-122.424497
+        37.642034)"},{"v":"POINT(-122.424949 37.642668)"},{"v":"POINT(-122.425205
+        37.643014)"},{"v":"POINT(-122.425205 37.643014)"},{"v":"POINT(-122.425888
+        37.643943)"},{"v":"POINT(-122.426775 37.645087)"},{"v":"POINT(-122.427251
+        37.645684)"},{"v":"POINT(-122.427418 37.645893)"},{"v":"POINT(-122.427498
+        37.645989)"},{"v":"POINT(-122.427498 37.645989)"},{"v":"POINT(-122.427506
+        37.646)"},{"v":"POINT(-122.428314 37.647075)"},{"v":"POINT(-122.428878 37.647822)"},{"v":"POINT(-122.428933
+        37.647901)"},{"v":"POINT(-122.429531 37.648756)"},{"v":"POINT(-122.429948
+        37.649377)"},{"v":"POINT(-122.430539 37.650298)"},{"v":"POINT(-122.430642
+        37.65046)"},{"v":"POINT(-122.430642 37.65046)"},{"v":"POINT(-122.431566 37.651924)"},{"v":"POINT(-122.431977
+        37.65255)"},{"v":"POINT(-122.432266 37.653054)"},{"v":"POINT(-122.432389 37.653239)"},{"v":"POINT(-122.432389
+        37.653239)"},{"v":"POINT(-122.43241 37.653272)"},{"v":"POINT(-122.43277 37.653742)"},{"v":"POINT(-122.433099
+        37.6541)"},{"v":"POINT(-122.433518 37.654523)"},{"v":"POINT(-122.433709 37.654697)"},{"v":"POINT(-122.433932
+        37.654888)"},{"v":"POINT(-122.434095 37.655021)"},{"v":"POINT(-122.434218
+        37.655115)"},{"v":"POINT(-122.434354 37.655219)"},{"v":"POINT(-122.434418
+        37.655265)"},{"v":"POINT(-122.435029 37.655708)"},{"v":"POINT(-122.435406
+        37.655964)"},{"v":"POINT(-122.43615 37.656493)"},{"v":"POINT(-122.436238 37.656555)"},{"v":"POINT(-122.436567
+        37.656779)"},{"v":"POINT(-122.436567 37.656779)"},{"v":"POINT(-122.437485
+        37.657405)"},{"v":"POINT(-122.43809 37.657782)"},{"v":"POINT(-122.438966 37.658268)"},{"v":"POINT(-122.439204
+        37.658388)"},{"v":"POINT(-122.439346 37.65846)"},{"v":"POINT(-122.439539 37.658549)"},{"v":"POINT(-122.439539
+        37.658549)"},{"v":"POINT(-122.439685 37.658616)"},{"v":"POINT(-122.44021 37.65891)"},{"v":"POINT(-122.440522
+        37.659113)"},{"v":"POINT(-122.4408 37.659317)"},{"v":"POINT(-122.441311 37.659761)"},{"v":"POINT(-122.44138
+        37.659828)"},{"v":"POINT(-122.441506 37.659949)"},{"v":"POINT(-122.441578
+        37.66003)"},{"v":"POINT(-122.441783 37.660258)"},{"v":"POINT(-122.442296 37.660823)"},{"v":"POINT(-122.443391
+        37.661994)"},{"v":"POINT(-122.443459 37.662067)"},{"v":"POINT(-122.443566
+        37.662182)"},{"v":"POINT(-122.44419 37.662786)"},{"v":"POINT(-122.444505 37.662993)"},{"v":"POINT(-122.444835
+        37.663155)"},{"v":"POINT(-122.44503 37.663239)"},{"v":"POINT(-122.44503 37.663239)"},{"v":"POINT(-122.445239
+        37.66333)"},{"v":"POINT(-122.445745 37.663495)"},{"v":"POINT(-122.445972 37.663553)"},{"v":"POINT(-122.446063
+        37.663565)"},{"v":"POINT(-122.446199 37.663582)"},{"v":"POINT(-122.446557
+        37.663633)"},{"v":"POINT(-122.447254 37.663713)"},{"v":"POINT(-122.447523
+        37.663762)"},{"v":"POINT(-122.448012 37.663893)"},{"v":"POINT(-122.448239
+        37.663991)"},{"v":"POINT(-122.448547 37.664137)"},{"v":"POINT(-122.448749
+        37.664267)"},{"v":"POINT(-122.448776 37.664288)"},{"v":"POINT(-122.448776
+        37.664288)"},{"v":"POINT(-122.448875 37.664365)"},{"v":"POINT(-122.449156
+        37.664613)"},{"v":"POINT(-122.449939 37.665337)"},{"v":"POINT(-122.450163
+        37.665556)"},{"v":"POINT(-122.450467 37.665814)"},{"v":"POINT(-122.450883
+        37.666115)"},{"v":"POINT(-122.451008 37.666215)"},{"v":"POINT(-122.451008
+        37.666215)"},{"v":"POINT(-122.451157 37.666335)"},{"v":"POINT(-122.451242
+        37.666455)"},{"v":"POINT(-122.451291 37.666553)"},{"v":"POINT(-122.451331
+        37.666659)"},{"v":"POINT(-122.45135 37.666733)"},{"v":"POINT(-122.451367 37.666853)"},{"v":"POINT(-122.451377
+        37.666979)"},{"v":"POINT(-122.451377 37.667167)"},{"v":"POINT(-122.451408
+        37.667221)"},{"v":"POINT(-122.451307 37.667655)"},{"v":"POINT(-122.451257
+        37.667905)"},{"v":"POINT(-122.451251 37.667987)"},{"v":"POINT(-122.451249
+        37.668116)"},{"v":"POINT(-122.451255 37.668223)"},{"v":"POINT(-122.451311
+        37.668426)"},{"v":"POINT(-122.451408 37.668676)"},{"v":"POINT(-122.451468
+        37.668801)"},{"v":"POINT(-122.451553 37.668907)"},{"v":"POINT(-122.451609
+        37.668981)"},{"v":"POINT(-122.451768 37.669144)"},{"v":"POINT(-122.45198 37.669314)"},{"v":"POINT(-122.452268
+        37.669564)"},{"v":"POINT(-122.452977 37.670179)"},{"v":"POINT(-122.453197
+        37.670415)"},{"v":"POINT(-122.453267 37.670491)"},{"v":"POINT(-122.453417
+        37.67071)"},{"v":"POINT(-122.45356 37.670999)"},{"v":"POINT(-122.453626 37.671175)"},{"v":"POINT(-122.453673
+        37.671354)"},{"v":"POINT(-122.453747 37.671801)"},{"v":"POINT(-122.453757
+        37.671893)"},{"v":"POINT(-122.45378 37.672018)"},{"v":"POINT(-122.453794 37.67212)"},{"v":"POINT(-122.453765
+        37.672179)"},{"v":"POINT(-122.453802 37.672386)"},{"v":"POINT(-122.453884
+        37.67265)"},{"v":"POINT(-122.45393 37.67275)"},{"v":"POINT(-122.454106 37.673094)"},{"v":"POINT(-122.454369
+        37.673408)"},{"v":"POINT(-122.454626 37.673647)"},{"v":"POINT(-122.455025
+        37.673978)"},{"v":"POINT(-122.455025 37.673978)"},{"v":"POINT(-122.455088
+        37.674031)"},{"v":"POINT(-122.455286 37.674196)"},{"v":"POINT(-122.455348
+        37.674247)"},{"v":"POINT(-122.45615 37.674943)"},{"v":"POINT(-122.45674 37.675454)"},{"v":"POINT(-122.457262
+        37.675883)"},{"v":"POINT(-122.457481 37.676063)"},{"v":"POINT(-122.45763 37.676191)"},{"v":"POINT(-122.45763
+        37.676191)"},{"v":"POINT(-122.458257 37.676733)"},{"v":"POINT(-122.458961
+        37.677418)"},{"v":"POINT(-122.459271 37.67772)"},{"v":"POINT(-122.459379 37.677826)"},{"v":"POINT(-122.459664
+        37.678103)"},{"v":"POINT(-122.460382 37.678843)"},{"v":"POINT(-122.460658
+        37.679129)"},{"v":"POINT(-122.461398 37.679849)"},{"v":"POINT(-122.461398
+        37.679849)"},{"v":"POINT(-122.461685 37.680128)"},{"v":"POINT(-122.462065
+        37.680453)"},{"v":"POINT(-122.462807 37.681234)"},{"v":"POINT(-122.462977
+        37.68147)"},{"v":"POINT(-122.463144 37.681786)"},{"v":"POINT(-122.463235 37.682061)"},{"v":"POINT(-122.463347
+        37.682518)"},{"v":"POINT(-122.463373 37.682681)"},{"v":"POINT(-122.463426
+        37.683019)"},{"v":"POINT(-122.463455 37.683298)"},{"v":"POINT(-122.463584
+        37.683953)"},{"v":"POINT(-122.46364 37.684226)"},{"v":"POINT(-122.463873 37.684182)"},{"v":"POINT(-122.464141
+        37.68415)"},{"v":"POINT(-122.464589 37.684136)"},{"v":"POINT(-122.464722 37.684171)"},{"v":"POINT(-122.464966
+        37.684171)"},{"v":"POINT(-122.46585 37.684752)"},{"v":"POINT(-122.46585 37.684752)"},{"v":"POINT(-122.46631
+        37.685054)"},{"v":"POINT(-122.466309 37.685117)"},{"v":"POINT(-122.466304
+        37.685174)"},{"v":"POINT(-122.466276 37.685206)"},{"v":"POINT(-122.466252
+        37.685258)"},{"v":"POINT(-122.46605 37.685229)"},{"v":"POINT(-122.465885 37.685181)"},{"v":"POINT(-122.465595
+        37.684994)"},{"v":"POINT(-122.465225 37.68475)"},{"v":"POINT(-122.465042 37.684634)"},{"v":"POINT(-122.464828
+        37.684455)"},{"v":"POINT(-122.464755 37.684258)"},{"v":"POINT(-122.464722
+        37.684171)"},{"v":"POINT(-122.464589 37.684136)"},{"v":"POINT(-122.464141
+        37.68415)"},{"v":"POINT(-122.463873 37.684182)"},{"v":"POINT(-122.46364 37.684226)"},{"v":"POINT(-122.463753
+        37.684656)"},{"v":"POINT(-122.463824 37.684828)"},{"v":"POINT(-122.464134
+        37.685362)"},{"v":"POINT(-122.464378 37.685786)"},{"v":"POINT(-122.464549
+        37.686082)"},{"v":"POINT(-122.464955 37.686786)"},{"v":"POINT(-122.465242
+        37.687322)"},{"v":"POINT(-122.465457 37.687722)"},{"v":"POINT(-122.465535
+        37.687869)"},{"v":"POINT(-122.465768 37.688295)"},{"v":"POINT(-122.465943
+        37.688626)"},{"v":"POINT(-122.46597 37.688733)"},{"v":"POINT(-122.465994 37.68909)"},{"v":"POINT(-122.465987
+        37.689149)"},{"v":"POINT(-122.465982 37.689196)"},{"v":"POINT(-122.465982
+        37.689196)"},{"v":"POINT(-122.465973 37.689276)"},{"v":"POINT(-122.465915
+        37.68955)"},{"v":"POINT(-122.465901 37.689599)"},{"v":"POINT(-122.465888 37.689671)"},{"v":"POINT(-122.465848
+        37.689801)"},{"v":"POINT(-122.465799 37.689993)"},{"v":"POINT(-122.465326
+        37.691657)"},{"v":"POINT(-122.465127 37.692349)"},{"v":"POINT(-122.465065
+        37.692596)"},{"v":"POINT(-122.465031 37.692829)"},{"v":"POINT(-122.465031
+        37.692829)"},{"v":"POINT(-122.465014 37.692941)"},{"v":"POINT(-122.464933
+        37.693415)"},{"v":"POINT(-122.464892 37.693733)"},{"v":"POINT(-122.464791
+        37.694438)"},{"v":"POINT(-122.4647 37.695099)"},{"v":"POINT(-122.464583 37.695788)"},{"v":"POINT(-122.464549
+        37.695982)"},{"v":"POINT(-122.464504 37.696319)"},{"v":"POINT(-122.464504
+        37.696319)"},{"v":"POINT(-122.464324 37.697673)"},{"v":"POINT(-122.464141
+        37.698487)"},{"v":"POINT(-122.464021 37.698873)"},{"v":"POINT(-122.463865
+        37.699492)"},{"v":"POINT(-122.46377 37.69983)"},{"v":"POINT(-122.46377 37.69983)"},{"v":"POINT(-122.463661
+        37.700216)"},{"v":"POINT(-122.463553 37.700634)"},{"v":"POINT(-122.463477
+        37.700888)"},{"v":"POINT(-122.463374 37.701286)"},{"v":"POINT(-122.463295
+        37.701602)"},{"v":"POINT(-122.463065 37.702445)"},{"v":"POINT(-122.463032
+        37.70256)"},{"v":"POINT(-122.463032 37.70256)"},{"v":"POINT(-122.462861 37.703155)"},{"v":"POINT(-122.462608
+        37.704155)"},{"v":"POINT(-122.462465 37.704594)"},{"v":"POINT(-122.462309
+        37.704876)"},{"v":"POINT(-122.462284 37.70492)"},{"v":"POINT(-122.462462 37.705005)"},{"v":"POINT(-122.46254
+        37.70503)"},{"v":"POINT(-122.462669 37.705067)"},{"v":"POINT(-122.462911 37.705121)"},{"v":"POINT(-122.463034
+        37.705134)"},{"v":"POINT(-122.46304 37.705134)"},{"v":"POINT(-122.46304 37.705134)"},{"v":"POINT(-122.463297
+        37.705144)"},{"v":"POINT(-122.463472 37.705225)"},{"v":"POINT(-122.46416 37.705249)"},{"v":"POINT(-122.465426
+        37.705233)"},{"v":"POINT(-122.466641 37.70525)"},{"v":"POINT(-122.467398 37.705229)"},{"v":"POINT(-122.467858
+        37.705259)"},{"v":"POINT(-122.467854 37.705394)"},{"v":"POINT(-122.467793
+        37.705458)"},{"v":"POINT(-122.467765 37.706103)"},{"v":"POINT(-122.467726
+        37.706497)"},{"v":"POINT(-122.467699 37.70669)"},{"v":"POINT(-122.467674 37.706811)"},{"v":"POINT(-122.467768
+        37.706825)"},{"v":"POINT(-122.467843 37.706841)"},{"v":"POINT(-122.467958
+        37.706874)"},{"v":"POINT(-122.46805 37.706878)"},{"v":"POINT(-122.468137 37.706856)"},{"v":"POINT(-122.468206
+        37.706803)"},{"v":"POINT(-122.468466 37.706518)"},{"v":"POINT(-122.468447
+        37.706504)"},{"v":"POINT(-122.468443 37.706501)"},{"v":"POINT(-122.468437
+        37.706489)"},{"v":"POINT(-122.468434 37.706478)"},{"v":"POINT(-122.468434
+        37.706453)"},{"v":"POINT(-122.468455 37.706414)"},{"v":"POINT(-122.468486
+        37.706369)"},{"v":"POINT(-122.468698 37.706122)"}]}]}],"totalBytesProcessed":"0","jobComplete":true,"cacheHit":true,"queryId":"job_kTXnqaPLqES4ZjaDf1BDALtbeOgT","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"0","location":"us-west2","creationTime":"1796237740236","startTime":"1796237740280","endTime":"1796237740368","pageRowCount":"1","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:40 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '40264'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_kTXnqaPLqES4ZjaDf1BDALtbeOgT?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"/OxeBQ9fd49qdFS1mDQ/tQ==","id":"cal-itp-data-infra:us-west2.job_kTXnqaPLqES4ZjaDf1BDALtbeOgT","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_kTXnqaPLqES4ZjaDf1BDALtbeOgT?location=us-west2","configuration":{"query":{"query":"--
+        each pattern''s geometry as an array of WKT points. A shape does not change\n--
+        within a feed version, so one row per shape and feed\nselect shape_id as pattern_id,
+        feed_key, any_value(pt_array) as pt_array\nfrom mart_gtfs.fct_daily_scheduled_shapes\nwhere
+        service_date in (date ''2025-09-02'')\n    and feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and
+        shape_id in (''SamTrans232:ECR1189'')\ngroup by pattern_id, feed_key\norder
+        by pattern_id, feed_key\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anonb6a7352a59c800849fa34e4dda1a60be4025caded99829683061110c5e310072"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_kTXnqaPLqES4ZjaDf1BDALtbeOgT","location":"us-west2"},"statistics":{"creationTime":"1796237740236","startTime":"1796237740280","endTime":"1796237740368","totalBytesProcessed":"0","query":{"totalBytesProcessed":"0","totalBytesBilled":"0","cacheHit":true,"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"QUERY_CACHE_HIT","message":"Search
+        indexes are not used because the query was cached."}]}}},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:40 GMT
+      ETag:
+      - /OxeBQ9fd49qdFS1mDQ/tQ==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1793'
+    status:
+      code: 200
+      message: OK
+version: 1

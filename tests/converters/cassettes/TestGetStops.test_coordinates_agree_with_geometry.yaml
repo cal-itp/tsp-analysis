@@ -1,0 +1,211 @@
+interactions:
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- the schedule feed version in effect
+      on each service date. The feed can change\n-- part way through a window, and
+      its _valid_from is what partitions the\n-- feed-versioned tables (dim_stop_times),
+      so later queries take these as\n-- literals to keep their scans pruned\nselect\n    feeds.date
+      as service_date,\n    feeds.feed_key,\n    versions._valid_from as feed_valid_from\nfrom
+      mart_gtfs.fct_daily_schedule_feeds as feeds\ninner join mart_gtfs.dim_schedule_feeds
+      as versions\n    on versions.key = feeds.feed_key\nwhere feeds.date in (date
+      ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay Area 511 SamTrans Schedule''\norder
+      by service_date\n", "requestId": "eb86894f-e13d-4e41-881a-479bd108c3f1"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '823'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATETIME","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"},{"name":"feed_valid_from","type":"TIMESTAMP","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_yVKAvH1i8Ysj51r9gcS11vAzfgaX","location":"us-west2"},"totalRows":"1","rows":[{"f":[{"v":"2025-09-02T00:00:00"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":"1755831690152012"}]}],"totalBytesProcessed":"0","jobComplete":true,"cacheHit":true,"queryId":"job_yVKAvH1i8Ysj51r9gcS11vAzfgaX","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"0","location":"us-west2","creationTime":"1796237742387","startTime":"1796237742418","endTime":"1796237742473","pageRowCount":"1","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:42 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '796'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_yVKAvH1i8Ysj51r9gcS11vAzfgaX?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"BIiaiTT4297bPOAn3kdL/w==","id":"cal-itp-data-infra:us-west2.job_yVKAvH1i8Ysj51r9gcS11vAzfgaX","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_yVKAvH1i8Ysj51r9gcS11vAzfgaX?location=us-west2","configuration":{"query":{"query":"--
+        the schedule feed version in effect on each service date. The feed can change\n--
+        part way through a window, and its _valid_from is what partitions the\n--
+        feed-versioned tables (dim_stop_times), so later queries take these as\n--
+        literals to keep their scans pruned\nselect\n    feeds.date as service_date,\n    feeds.feed_key,\n    versions._valid_from
+        as feed_valid_from\nfrom mart_gtfs.fct_daily_schedule_feeds as feeds\ninner
+        join mart_gtfs.dim_schedule_feeds as versions\n    on versions.key = feeds.feed_key\nwhere
+        feeds.date in (date ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay
+        Area 511 SamTrans Schedule''\norder by service_date\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anon61b246fb4b6c05c871e6aa0b383c0ad4dc3b9d57bd625307c6206eb2d48bc114"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_yVKAvH1i8Ysj51r9gcS11vAzfgaX","location":"us-west2"},"statistics":{"creationTime":"1796237742387","startTime":"1796237742418","endTime":"1796237742473","totalBytesProcessed":"0","query":{"totalBytesProcessed":"0","totalBytesBilled":"0","cacheHit":true,"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"QUERY_CACHE_HIT","message":"Search
+        indexes are not used because the query was cached."}]}}},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:42 GMT
+      ETag:
+      - BIiaiTT4297bPOAn3kdL/w==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1983'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- each stop''s name and location, from
+      the latest service date it is scheduled on\nselect stop_id, stop_name, feed_key,
+      pt_geom\nfrom mart_gtfs.fct_daily_scheduled_stops\nwhere service_date in (date
+      ''2025-09-02'')\n    and feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and
+      stop_id in (''346046'', ''347609'')\nqualify row_number() over (partition by
+      stop_id order by service_date desc) = 1\norder by stop_id\n", "requestId": "9dbdc7c5-b105-4688-9ef1-2260f5bbc251"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '584'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"stop_id","type":"STRING","mode":"NULLABLE"},{"name":"stop_name","type":"STRING","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"},{"name":"pt_geom","type":"GEOGRAPHY","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_uZDsQhmsFAjkm5BoYpjDihz_LkPN","location":"us-west2"},"totalRows":"2","rows":[{"f":[{"v":"346046"},{"v":"El
+        Camino Real & Middle Ave"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":"POINT(-122.177994
+        37.451127)"}]},{"f":[{"v":"347609"},{"v":"Palo Alto Transit Ctr-Bay 9"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":"POINT(-122.166001
+        37.443932)"}]}],"totalBytesProcessed":"0","jobComplete":true,"cacheHit":true,"queryId":"job_uZDsQhmsFAjkm5BoYpjDihz_LkPN","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"0","location":"us-west2","creationTime":"1796237742678","startTime":"1796237742717","endTime":"1796237742767","pageRowCount":"2","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:42 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1008'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_uZDsQhmsFAjkm5BoYpjDihz_LkPN?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"ov1Nq3s7pszmqDm3YpzM7w==","id":"cal-itp-data-infra:us-west2.job_uZDsQhmsFAjkm5BoYpjDihz_LkPN","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_uZDsQhmsFAjkm5BoYpjDihz_LkPN?location=us-west2","configuration":{"query":{"query":"--
+        each stop''s name and location, from the latest service date it is scheduled
+        on\nselect stop_id, stop_name, feed_key, pt_geom\nfrom mart_gtfs.fct_daily_scheduled_stops\nwhere
+        service_date in (date ''2025-09-02'')\n    and feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and
+        stop_id in (''346046'', ''347609'')\nqualify row_number() over (partition
+        by stop_id order by service_date desc) = 1\norder by stop_id\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anoncc5b7703256f98f216f786b5d0d3d81498ab9658b98fa3cb32d9418741eb70f5"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_uZDsQhmsFAjkm5BoYpjDihz_LkPN","location":"us-west2"},"statistics":{"creationTime":"1796237742678","startTime":"1796237742717","endTime":"1796237742767","totalBytesProcessed":"0","query":{"totalBytesProcessed":"0","totalBytesBilled":"0","cacheHit":true,"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"QUERY_CACHE_HIT","message":"Search
+        indexes are not used because the query was cached."}]}}},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Wed, 02 Dec 2026 18:55:42 GMT
+      ETag:
+      - ov1Nq3s7pszmqDm3YpzM7w==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1744'
+    status:
+      code: 200
+      message: OK
+version: 1

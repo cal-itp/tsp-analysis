@@ -44,8 +44,12 @@ APC_FIXTURES = Path(__file__).parent / "fixtures" / "apc"
 
 SERVICE_DATES = [datetime.date(2025, 9, 2)]
 
-# two El Camino Real trips the APC recorded on 9/2; 4001100 is basic.csv's
-ECR_TRIPS = ["4001100", "4001094"]
+# two El Camino Real trips the APC recorded on 9/2, by APC trip number (GTFS
+# trip_short_name) and their GTFS trip_id; 4001100 is basic.csv's
+ECR_TRIPS = {
+    "4001100": "14120203-151-Blocks-Weekday-60",
+    "4001094": "14120272-151-Blocks-Weekday-60",
+}
 
 # Palo Alto Transit Center bay 9 and El Camino Real & Middle Ave, with where
 # the APC put the bus when it served them
@@ -59,13 +63,19 @@ def apc(*names: str) -> TidesTables:
     return apc_samtrans.convert([APC_FIXTURES / name for name in names])
 
 
+def attach(tables: TidesTables, trip_patterns: pd.DataFrame) -> TidesTables:
+    return attach_patterns(
+        tables, trip_patterns, apc_samtrans.trip_numbers(tables.trips_performed)
+    )
+
+
 @pytest.fixture
 def trip_patterns(bq_client):
     return get_trip_patterns(
         bq_client,
         feed_name=SAMTRANS_SCHEDULE_FEED,
         service_dates=SERVICE_DATES,
-        trip_ids=ECR_TRIPS,
+        trip_short_names=list(ECR_TRIPS),
     )
 
 
@@ -74,17 +84,18 @@ class TestGetTripPatterns:
     def test_columns(self, trip_patterns):
         assert list(trip_patterns.columns) == TRIP_PATTERN_COLUMNS
         assert trip_patterns["service_date"].dtype == DATE_DTYPE
-        for column in ("trip_id", "pattern_id", "route_id", "feed_key"):
+        for column in ("trip_short_name", "trip_id", "pattern_id", "route_id", "feed_key"):
             assert str(trip_patterns[column].dtype) == "string", column
 
     @pytest.mark.vcr
     def test_every_apc_trip_is_in_the_schedule(self, trip_patterns):
-        # the premise of the whole join: ext_trip_id is the GTFS trip_id
-        assert sorted(trip_patterns["trip_id"]) == sorted(ECR_TRIPS)
+        # the premise of the whole join: ext_trip_id is the GTFS trip_short_name
+        found = dict(zip(trip_patterns["trip_short_name"], trip_patterns["trip_id"]))
+        assert found == ECR_TRIPS
 
     @pytest.mark.vcr
     def test_one_pattern_per_trip_and_date(self, trip_patterns):
-        assert not trip_patterns.duplicated(["service_date", "trip_id"]).any()
+        assert not trip_patterns.duplicated(["service_date", "trip_short_name"]).any()
         assert trip_patterns["pattern_id"].notna().all()
 
 
@@ -157,14 +168,16 @@ class TestGetStops:
 
 class TestAttachPatternsToRecordedTrips:
     @pytest.mark.vcr
-    def test_basic_fixture_gets_its_shape(self, trip_patterns):
-        tables = attach_patterns(apc("basic.csv"), trip_patterns)
+    def test_basic_fixture_gets_its_trip_and_shape(self, trip_patterns):
+        tables = attach(apc("basic.csv"), trip_patterns)
         validate_tables(tables)
         expected = trip_patterns.loc[
-            trip_patterns["trip_id"] == "4001100", "pattern_id"
+            trip_patterns["trip_short_name"] == "4001100", "pattern_id"
         ].item()
         assert (tables.stop_visits["pattern_id"] == expected).all()
         assert (tables.trips_performed["pattern_id"] == expected).all()
+        assert tables.trips_performed["trip_id_scheduled"].tolist() == [ECR_TRIPS["4001100"]]
+        assert tables.trips_performed["trip_id_performed"].tolist() == ["4001100"]
 
 
 # the join itself is a pure function of frames, so it is pinned down here
@@ -174,18 +187,20 @@ def trip_pattern_rows(*rows) -> pd.DataFrame:
         [
             {
                 "service_date": datetime.date.fromisoformat(date),
-                "trip_id": trip_id,
+                "trip_short_name": number,
+                "trip_id": f"gtfs-{number}-{date}",
                 "pattern_id": pattern_id,
                 "route_id": "400",
                 "direction_id": 0,
                 "feed_key": "f1",
             }
-            for date, trip_id, pattern_id in rows
+            for date, number, pattern_id in rows
         ],
         columns=TRIP_PATTERN_COLUMNS,
     ).astype(
         {
             "service_date": DATE_DTYPE,
+            "trip_short_name": "string",
             "trip_id": "string",
             "pattern_id": "string",
             "route_id": "string",
@@ -199,12 +214,16 @@ def pattern_of(frame: pd.DataFrame, trip_id: str) -> list:
     return frame.loc[frame["trip_id_performed"] == trip_id, "pattern_id"].tolist()
 
 
+def scheduled_of(trips: pd.DataFrame, trip_id: str) -> list:
+    return trips.loc[trips["trip_id_performed"] == trip_id, "trip_id_scheduled"].tolist()
+
+
 class TestAttachPatterns:
     @pytest.fixture
     def tables(self):
         return apc("non_revenue.csv", "overnight.csv", "multi_vehicle.csv")
 
-    def test_matches_on_scheduled_trip_and_service_date(self, tables):
+    def test_matches_on_trip_number_and_service_date(self, tables):
         patterns = trip_pattern_rows(
             ("2025-09-02", "4001100", "shape-ecr"),
             # same trip id on another date must not leak across
@@ -212,51 +231,62 @@ class TestAttachPatterns:
             # overnight trip: listed under 8/31 though it runs on 9/1's clock
             ("2025-08-31", "4007126", "shape-overnight"),
         )
-        attached = attach_patterns(tables, patterns)
+        attached = attach(tables, patterns)
         validate_tables(attached)
 
         for frame in attached:
             assert set(pattern_of(frame, "4001100")) == {"shape-ecr"}
             assert set(pattern_of(frame, "4007126")) == {"shape-overnight"}
+        trips = attached.trips_performed
+        assert scheduled_of(trips, "4001100") == ["gtfs-4001100-2025-09-02"]
+        assert scheduled_of(trips, "4007126") == ["gtfs-4007126-2025-08-31"]
 
     def test_every_vehicle_on_a_trip_gets_its_pattern(self, tables):
-        attached = attach_patterns(
+        attached = attach(
             tables, trip_pattern_rows(("2025-09-01", "1227042", "shape-122"))
         )
         for trip_id in ("1227042-854", "1227042-527"):
+            # both buses ran the one scheduled trip
+            assert scheduled_of(attached.trips_performed, trip_id) == [
+                "gtfs-1227042-2025-09-01"
+            ]
             assert pattern_of(attached.trips_performed, trip_id) == ["shape-122"]
             assert pattern_of(attached.stop_visits, trip_id) == ["shape-122"]
 
     def test_an_unmatched_trip_keeps_a_null_pattern(self, tables):
-        attached = attach_patterns(
+        attached = attach(
             tables, trip_pattern_rows(("2025-09-02", "4001100", "shape-ecr"))
         )
         for frame in attached:
             assert pd.isna(pattern_of(frame, "2927061")).all()
+        assert pd.isna(scheduled_of(attached.trips_performed, "2927061")).all()
 
     def test_a_deadhead_trip_gets_no_pattern(self, tables):
         # even if the schedule happens to list its id
-        attached = attach_patterns(
+        attached = attach(
             tables, trip_pattern_rows(("2025-08-31", "9966040", "shape-x"))
         )
         assert pd.isna(pattern_of(attached.trips_performed, "9966040")).all()
+        assert pd.isna(scheduled_of(attached.trips_performed, "9966040")).all()
 
     def test_changes_nothing_else(self, tables):
-        attached = attach_patterns(
+        attached = attach(
             tables, trip_pattern_rows(("2025-09-02", "4001100", "shape-ecr"))
         )
+        filled = ["pattern_id", "trip_id_scheduled"]
         for before, after in zip(tables, attached):
             pd.testing.assert_frame_equal(
-                after.drop(columns="pattern_id"), before.drop(columns="pattern_id")
+                after.drop(columns=filled, errors="ignore"),
+                before.drop(columns=filled, errors="ignore"),
             )
 
-    def test_rejects_a_trip_with_two_patterns(self, tables):
+    def test_rejects_a_trip_number_with_two_scheduled_trips(self, tables):
         patterns = trip_pattern_rows(
             ("2025-09-02", "4001100", "shape-a"),
             ("2025-09-02", "4001100", "shape-b"),
         )
         with pytest.raises(ValueError, match="4001100"):
-            attach_patterns(tables, patterns)
+            attach(tables, patterns)
 
 
 # ---------------------------------------------------------------------------
@@ -274,7 +304,7 @@ def trip_stops(bq_client):
         bq_client,
         feed_name=SAMTRANS_SCHEDULE_FEED,
         service_dates=SERVICE_DATES,
-        trip_ids=ECR_TRIPS,
+        trip_ids=list(ECR_TRIPS.values()),
     )
 
 
@@ -289,14 +319,14 @@ class TestGetTripStops:
 
     @pytest.mark.vcr
     def test_every_trip_has_its_stops_in_order(self, trip_stops):
-        assert sorted(trip_stops["trip_id"].unique()) == sorted(ECR_TRIPS)
+        assert sorted(trip_stops["trip_id"].unique()) == sorted(ECR_TRIPS.values())
         for _, stops in trip_stops.groupby(["service_date", "trip_id"]):
             assert stops["scheduled_stop_sequence"].is_unique
             assert len(stops) > 20  # El Camino Real has dozens of stops
 
     @pytest.mark.vcr
     def test_runs_palo_alto_to_daly_city(self, trip_stops):
-        stops = trip_stops.loc[trip_stops["trip_id"] == "4001100"].sort_values(
+        stops = trip_stops.loc[trip_stops["trip_id"] == ECR_TRIPS["4001100"]].sort_values(
             "scheduled_stop_sequence"
         )
         assert stops["stop_id"].iloc[0] == "347609"  # Palo Alto Transit Ctr bay 9
@@ -310,7 +340,7 @@ class TestAttachPatternStopsToRecordedTrips:
     @pytest.mark.vcr
     def test_basic_fixture_against_its_pattern(self, trip_patterns, trip_stops):
         tables = attach_pattern_stops(
-            attach_patterns(apc("basic.csv"), trip_patterns), trip_stops
+            attach(apc("basic.csv"), trip_patterns), trip_stops
         )
         validate_tables(tables)
         visits = tables.stop_visits.sort_values("trip_stop_sequence")
@@ -472,8 +502,17 @@ class TestAttachPatternStops:
             [("t1", stop, i) for i, stop in enumerate(PATTERN)],
         )
         attached = attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}))
-        assert (attached.stop_visits["schedule_relationship"] == "Scheduled").all()
-        assert len(attached.stop_visits) == len(PATTERN)
+        t1 = run(attached, "t1")
+        assert t1["stop_id"].tolist() == PATTERN
+        assert (t1["schedule_relationship"] == "Scheduled").all()
+        # numbered: each visit gets its pattern position, and stays in order
+        assert t1["scheduled_stop_sequence"].tolist() == [1, 2, 3, 4, 5, 6]
+        assert t1["trip_stop_sequence"].tolist() == [1, 2, 3, 4, 5, 6]
+        # unchanged: everything but the pattern position is as it came in
+        pd.testing.assert_frame_equal(
+            t1.drop(columns="scheduled_stop_sequence").reset_index(drop=True),
+            run(tables, "t1").drop(columns="scheduled_stop_sequence").reset_index(drop=True),
+        )
 
     def test_a_stop_off_the_pattern_is_kept_in_time_order(self):
         # x9 is not in the trip's stop_times (a detour, or a stop the APC
@@ -538,6 +577,7 @@ class TestAttachPatternStops:
         )
         attached = attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN, "dh": PATTERN}))
         pd.testing.assert_frame_equal(attached.stop_visits, tables.stop_visits)
+        pd.testing.assert_frame_equal(attached.trips_performed, tables.trips_performed)
 
     def test_changes_nothing_else_on_served_visits(self):
         tables = make_tables(

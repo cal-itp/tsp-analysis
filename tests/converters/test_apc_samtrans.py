@@ -130,7 +130,8 @@ class TestTripsPerformed:
     def test_one_row_per_vehicle_trip(self):
         row = trip(convert("basic.csv"), "4001100")
         assert row["service_date"] == day("2025-09-02")
-        assert row["trip_id_scheduled"] == "4001100"
+        # the GTFS trip id is not in the APC: the warehouse fills it
+        assert pd.isna(row["trip_id_scheduled"])
         assert row["vehicle_id"] == "823"
         assert row["trip_type"] == "In service"
         assert row["schedule_relationship"] == "Scheduled"
@@ -257,8 +258,16 @@ class TestMultipleVehicles:
         for vehicle in ("854", "527"):
             row = trip(tables, f"1227042-{vehicle}")
             assert row["vehicle_id"] == vehicle
-            assert row["trip_id_scheduled"] == "1227042"
             assert row["trip_type"] == "In service"
+
+    def test_every_vehicle_keeps_the_trip_number(self, tables):
+        trips = tables.trips_performed.sort_values("trip_id_performed")
+        numbers = apc_samtrans.trip_numbers(trips)
+        assert dict(zip(trips["trip_id_performed"], numbers)) == {
+            "1227042-527": "1227042",
+            "1227042-854": "1227042",
+            "4001100": "4001100",
+        }
 
     def test_each_keeps_its_own_visit(self, tables):
         assert visit(tables, "1227042-527", "334620")[
@@ -269,7 +278,7 @@ class TestMultipleVehicles:
         ] == ts("2025-09-01 18:28:53")
 
     def test_a_single_vehicle_trip_keeps_its_id(self, tables):
-        assert trip(tables, "4001100")["trip_id_scheduled"] == "4001100"
+        assert trip(tables, "4001100")["trip_id_performed"] == "4001100"
 
 
 def visits_of(tables: TidesTables, trip_id: str, service_date: str | None = None):
@@ -297,7 +306,7 @@ class TestTripIdReusedAcrossDates:
         # the vehicle count is per service date: a different bus on another day
         # must not earn the -<vehicle> suffix
         assert set(tables.trips_performed["trip_id_performed"]) == {"4001002"}
-        assert set(tables.trips_performed["trip_id_scheduled"]) == {"4001002"}
+        assert set(apc_samtrans.trip_numbers(tables.trips_performed)) == {"4001002"}
 
     def test_each_date_is_sequenced_on_its_own(self, tables):
         first = visits_of(tables, "4001002", "2025-09-02")
@@ -456,6 +465,54 @@ class TestTripSplitAcrossMonthlyFiles:
         assert len(convert("split_month_sep.csv").stop_visits) == 2
         october = visits_of(convert("split_month_oct.csv"), "2921095")
         assert october["trip_stop_sequence"].tolist() == [1, 2]
+
+
+class TestFilterRoute:
+    def test_keeps_one_routes_trips_and_their_visits(self):
+        # basic.csv and bunched.csv are ECR (400); duplicates.csv is routes 121/117
+        tables = apc_samtrans.filter_route(
+            convert("basic.csv", "bunched.csv", "duplicates.csv"), "400"
+        )
+        validate_tables(tables)
+        assert sorted(tables.trips_performed["trip_id_performed"]) == [
+            "4001029",
+            "4001031",
+            "4001100",
+        ]
+        assert set(tables.stop_visits["trip_id_performed"]) == {
+            "4001029",
+            "4001031",
+            "4001100",
+        }
+
+    def test_matches_the_route_prefix_exactly(self):
+        # route 12 must not pick up route 121's trip 1217005, and route 400 must
+        # not pick up an 8-digit id that happens to start 400
+        tables = convert("duplicates.csv")
+        assert apc_samtrans.filter_route(tables, "12").trips_performed.empty
+        assert set(
+            apc_samtrans.filter_route(tables, "121").trips_performed["trip_id_performed"]
+        ) == {"1217005"}
+
+
+class TestFilterDates:
+    def test_keeps_trips_and_visits_on_the_given_service_dates(self):
+        # trip_id_reused.csv runs scheduled trip 4001002 on 9/2 and again on 9/3
+        tables = apc_samtrans.filter_dates(
+            convert("trip_id_reused.csv", "duplicates.csv"), ["2025-09-03"]
+        )
+        validate_tables(tables)
+        assert tables.trips_performed["service_date"].tolist() == [
+            datetime.date(2025, 9, 3)
+        ]
+        assert set(tables.stop_visits["service_date"]) == {datetime.date(2025, 9, 3)}
+
+    def test_keeps_a_trip_past_midnight_whole(self):
+        # overnight.csv: service date 8/31, calls continue after midnight
+        tables = convert("overnight.csv")
+        kept = apc_samtrans.filter_dates(tables, [datetime.date(2025, 8, 31)])
+        assert len(kept.stop_visits) == len(tables.stop_visits)
+        assert apc_samtrans.filter_dates(tables, ["2025-09-01"]).stop_visits.empty
 
 
 class TestParquet:

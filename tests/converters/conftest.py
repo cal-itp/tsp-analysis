@@ -44,6 +44,14 @@ def _sql_of(request) -> str | None:
         return body
 
 
+BIGQUERY_HOST = "bigquery.googleapis.com"
+
+
+def _bigquery_only(request):
+    """Record a request only if it goes to BigQuery; vcr passes the rest through."""
+    return request if request.host == BIGQUERY_HOST else None
+
+
 def bigquery_sql_matcher(r1, r2) -> None:
     assert _sql_of(r1) == _sql_of(r2), "different SQL"
 
@@ -58,8 +66,10 @@ def vcr_config():
             "x-goog-user-project",
             "user-agent",
         ],
-        # token refreshes happen only while recording, and are never replayed
-        "ignore_hosts": ["oauth2.googleapis.com", "metadata.google.internal"],
+        # only BigQuery is ever recorded. Token exchanges happen only while
+        # recording and carry live tokens: glogin's workforce identity login goes
+        # through sts.googleapis.com, so an allow-list, not a list of auth hosts
+        "before_record_request": _bigquery_only,
         "match_on": ["method", "scheme", "host", "path", "query", "bigquery_sql"],
         "decode_compressed_response": True,
     }
