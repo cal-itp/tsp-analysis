@@ -33,6 +33,18 @@ declare end_date date default date '2025-10-31';
 declare feed_name string default 'Bay Area 511 SamTrans Schedule';
 declare route_name string default 'ECR';
 
+-- the feed versions in effect over the window. dim_stop_times and dim_stops are
+-- partitioned by _feed_valid_from: without this filter the stop_times join
+-- scans ~550 GB, with it ~3.4 GB
+declare feed_valid_froms array<timestamp> default (
+    select array_agg(distinct versions._valid_from)
+    from mart_gtfs.fct_daily_schedule_feeds as feeds
+    inner join mart_gtfs.dim_schedule_feeds as versions
+        on versions.key = feeds.feed_key
+    where feeds.date between start_date and end_date
+        and feeds.gtfs_dataset_name = feed_name
+);
+
 create temp table timepoints as
 select * from unnest([
     struct('A' as letter, 'Palo Alto Transit Center' as timetable_name,
@@ -77,7 +89,8 @@ select distinct
 from route_trips
 inner join mart_gtfs.dim_stop_times as stop_times
     on stop_times.feed_key = route_trips.feed_key
-    and stop_times.trip_id = route_trips.trip_id;
+    and stop_times.trip_id = route_trips.trip_id
+where stop_times._feed_valid_from in unnest(feed_valid_froms);
 
 create temp table resolved as
 select
@@ -95,7 +108,14 @@ inner join mart_gtfs.dim_stops as stops
     on stops.feed_key = pattern_stops.feed_key
     and stops.stop_id = pattern_stops.stop_id
 inner join timepoints
-    on regexp_contains(stops.stop_name, timepoints.name_pattern);
+    on regexp_contains(stops.stop_name, timepoints.name_pattern)
+where stops._feed_valid_from in unnest(feed_valid_froms)
+-- a shape can serve more than one stop matching a timepoint's name: northbound
+-- shapes pass both Linden Ave (timed) and Victoria Ave (not timed that way).
+-- Then only the stop the APC times counts
+qualify pattern_stops.stop_id in unnest(timepoints.apc_stop_ids)
+    or count(distinct pattern_stops.stop_id)
+        over (partition by pattern_stops.shape_id, timepoints.letter) = 1;
 
 -- review: one row per shape, its timepoints in running order. A full trip reads
 -- ABCDEFGHI or IHGFEDCBA; anything with a repeated letter or apc_mismatches > 0

@@ -15,14 +15,19 @@ are cut at clock midnight and trips continue across them. Then it:
    under a trip number with none on a route at a stop), to ``--output``, and
    prints a summary
 
-Needs Google credentials for the warehouse: run ``glogin`` first.
+Needs Google credentials for the warehouse and GCS: run ``glogin`` first. The
+APC extract and the ECR timepoints file are in GCS (a local copy works too):
 
+    APC="gs://calitp-analytics-data/data-analyses/tsp-analysis/SamTrans APC September October 2025 w Data Dict/SamTrans APC September October 2025 Separate"
     uv run python runbooks/convert_apc.py \\
-        --apc "apc/SamTrans APC September October 2025 Separate/*_APC.csv" \\
+        --apc "$APC/*_APC.csv" \\
         --route 400 \\
         --dates 2025-09-02 2025-09-08..2025-09-12 \\
-        --timepoints runbooks/timepoints/ecr_timepoints.csv \\
+        --timepoints "$APC/ecr_timepoints.csv" \\
         --output output/ecr
+
+``runbooks/timepoints/ecr_timepoints.csv`` is the same file, from
+``ecr_timepoints.sql``.
 """
 
 from __future__ import annotations
