@@ -23,6 +23,10 @@ test = [
     "pytest-vcr>=1.0.2",
     "vcrpy>=6.0",
 ]
+dev = [
+    # git hooks from .pre-commit-config.yaml: uv run --group dev pre-commit install
+    "pre-commit>=4.0",
+]
 runbook = [
     "papermill>=2.6",
     "ipykernel>=6.29",
@@ -38,7 +42,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/converters", "src/metrics"]
+packages = ["src/converters", "src/metrics", "src/utils"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

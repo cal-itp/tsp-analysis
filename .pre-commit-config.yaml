@@ -1,0 +1,12 @@
+# Install once per clone: uv run --group dev pre-commit install
+repos:
+  # notebooks are committed without outputs or execution counts: rendered maps
+  # and tables are large, change on every run, and can carry secrets (the CARTO
+  # key in basemap tile URLs). The hook strips them from staged notebooks and
+  # fails the commit; `git add` the stripped notebooks and commit again
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.9.2
+    hooks:
+      - id: nbstripout
+        # keep cell ids rather than renumbering them, so diffs stay small
+        args: ["--keep-id"]
