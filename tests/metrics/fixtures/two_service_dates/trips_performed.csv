@@ -1,0 +1,7 @@
+service_date,trip_id_performed,vehicle_id,trip_id_scheduled,pattern_id,trip_type,schedule_relationship
+2025-09-10,4001017,834,14120274-151-Blocks-Weekday-61,ECR1188,In service,Scheduled
+2025-09-10,4001019,845,14120301-151-Blocks-Weekday-61,ECR1188,In service,Scheduled
+2025-09-10,4001021,831,14120217-151-Blocks-Weekday-61,ECR1188,In service,Scheduled
+2025-09-11,4001017,846,14120274-151-Blocks-Weekday-61,ECR1188,In service,Scheduled
+2025-09-11,4001019,830,14120301-151-Blocks-Weekday-61,ECR1188,In service,Scheduled
+2025-09-11,4001021,831,14120217-151-Blocks-Weekday-61,ECR1188,In service,Scheduled

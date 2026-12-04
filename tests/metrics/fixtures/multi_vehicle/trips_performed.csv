@@ -1,0 +1,4 @@
+service_date,trip_id_performed,vehicle_id,trip_id_scheduled,pattern_id,trip_type,schedule_relationship
+2025-09-02,4001012,818,14120289-151-Blocks-Weekday-60,SamTrans232:ECR1189,In service,Scheduled
+2025-09-02,4001014-804,804,14120178-151-Blocks-Weekday-60,SamTrans232:ECR1189,In service,Scheduled
+2025-09-02,4001014-814,814,14120178-151-Blocks-Weekday-60,SamTrans232:ECR1189,In service,Scheduled
