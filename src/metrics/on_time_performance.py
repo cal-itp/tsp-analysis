@@ -65,10 +65,13 @@ def calculate_on_time_performance(
         ``schedule_adherence`` (one less the last). ``by_stop`` also carries
         ``scheduled_stop_sequence`` and ``stop_id``. A row whose visits were
         all skipped has ``n_timepoint_arrivals`` 0 and NaN for the rest.
+        Visits of trips that did not run (``Missing``) are left out entirely.
     """
     visits = stop_visits(tables)
+    # a trip that did not run was never due anywhere to be early or late at
     visits = visits.loc[
         visits["timepoint"]
+        & ~visits["missing"]
         & ~visits["first_stop"]
         & visits["schedule_arrival_time"].notna()
     ].copy()

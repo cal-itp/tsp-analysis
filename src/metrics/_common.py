@@ -8,6 +8,9 @@ import pandas as pd
 from converters.schema import IN_SERVICE, TRIP_KEY, TidesTables
 
 SERVED = "Scheduled"
+# a visit of a trip that did not run (a scheduled trip the source has no
+# record of, converted as canceled)
+MISSING = "Missing"
 
 # a stop on a pattern; stop_id is fixed by the two and rides along
 STOP = ["pattern_id", "scheduled_stop_sequence", "stop_id"]
@@ -20,7 +23,8 @@ def stop_visits(tables: TidesTables) -> pd.DataFrame:
     stop: a visit with no ``pattern_id`` or ``scheduled_stop_sequence`` (a
     served stop off the trip's pattern) has nowhere to be reported.
 
-    Adds ``served`` (the bus stopped: ``Scheduled``, not ``Skipped``) and
+    Adds ``served`` (the bus stopped: ``Scheduled``, not ``Skipped``),
+    ``missing`` (the trip did not run: ``Missing``, as on a canceled trip) and
     ``first_stop`` (the visit is at its pattern's first stop, where no metric
     reports: arrival there is the end of the bus's layover).
     """
@@ -33,6 +37,9 @@ def stop_visits(tables: TidesTables) -> pd.DataFrame:
     ].copy()
 
     visits["served"] = (visits["schedule_relationship"] == SERVED).to_numpy(
+        dtype=bool, na_value=False
+    )
+    visits["missing"] = (visits["schedule_relationship"] == MISSING).to_numpy(
         dtype=bool, na_value=False
     )
     visits["timepoint"] = visits["timepoint"].fillna(False).astype(bool)

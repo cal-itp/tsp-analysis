@@ -1,0 +1,460 @@
+interactions:
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- the schedule feed version in effect
+      on each service date. The feed can change\n-- part way through a window, and
+      its _valid_from is what partitions the\n-- feed-versioned tables (dim_stop_times),
+      so later queries take these as\n-- literals to keep their scans pruned\nselect\n    feeds.date
+      as service_date,\n    feeds.feed_key,\n    versions._valid_from as feed_valid_from\nfrom
+      mart_gtfs.fct_daily_schedule_feeds as feeds\ninner join mart_gtfs.dim_schedule_feeds
+      as versions\n    on versions.key = feeds.feed_key\nwhere feeds.date in (date
+      ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay Area 511 SamTrans Schedule''\norder
+      by service_date\n", "requestId": "f19c4da7-ad63-429a-870e-ed1fe5e28f9c"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '823'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATETIME","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"},{"name":"feed_valid_from","type":"TIMESTAMP","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_ViXPTCIInMonroF3OR5S1vMNoNuz","location":"us-west2"},"totalRows":"1","rows":[{"f":[{"v":"2025-09-02T00:00:00"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":"1755831690152012"}]}],"totalBytesProcessed":"33521634","jobComplete":true,"cacheHit":false,"queryId":"job_ViXPTCIInMonroF3OR5S1vMNoNuz","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"33554432","totalSlotMs":"108","location":"us-west2","creationTime":"1796431143287","startTime":"1796431143331","endTime":"1796431143494","pageRowCount":"1","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:03 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '831'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_ViXPTCIInMonroF3OR5S1vMNoNuz?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"d+vT89eHsyxLEGCIGKEQyQ==","id":"cal-itp-data-infra:us-west2.job_ViXPTCIInMonroF3OR5S1vMNoNuz","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_ViXPTCIInMonroF3OR5S1vMNoNuz?location=us-west2","configuration":{"query":{"query":"--
+        the schedule feed version in effect on each service date. The feed can change\n--
+        part way through a window, and its _valid_from is what partitions the\n--
+        feed-versioned tables (dim_stop_times), so later queries take these as\n--
+        literals to keep their scans pruned\nselect\n    feeds.date as service_date,\n    feeds.feed_key,\n    versions._valid_from
+        as feed_valid_from\nfrom mart_gtfs.fct_daily_schedule_feeds as feeds\ninner
+        join mart_gtfs.dim_schedule_feeds as versions\n    on versions.key = feeds.feed_key\nwhere
+        feeds.date in (date ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay
+        Area 511 SamTrans Schedule''\norder by service_date\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anone6ae14ac6abd32a48088fb0d379096facef551a964e4b37b7bfa9d7e72936a0f"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_ViXPTCIInMonroF3OR5S1vMNoNuz","location":"us-west2"},"statistics":{"creationTime":"1796431143287","startTime":"1796431143331","endTime":"1796431143494","totalBytesProcessed":"33521634","query":{"queryPlan":[{"name":"S00:
+        Output","id":"0","startMs":"1796431143374","endMs":"1796431143455","waitRatioAvg":0,"waitMsAvg":"0","waitRatioMax":0.0092592592592592587,"waitMsMax":"1","readRatioAvg":0.5,"readMsAvg":"54","readRatioMax":1,"readMsMax":"108","computeRatioAvg":0.17592592592592593,"computeMsAvg":"19","computeRatioMax":0.35185185185185186,"computeMsMax":"38","writeRatioAvg":0,"writeMsAvg":"0","writeRatioMax":0,"writeMsMax":"0","shuffleOutputBytes":"0","shuffleOutputBytesSpilled":"0","recordsRead":"523439","recordsWritten":"1","parallelInputs":"2","completedParallelInputs":"2","status":"COMPLETE","steps":[{"kind":"READ","substeps":["$10:date,
+        $11:feed_key, $12:gtfs_dataset_name","FROM mart_gtfs.fct_daily_schedule_feeds","WHERE
+        and(in($10, 2025-09-02 00:00:00), equal($12, ''Bay Area 511 SamTrans Schedule''))"]},{"kind":"READ","substeps":["$1:key,
+        $2:_valid_from","FROM mart_gtfs.dim_schedule_feeds"]},{"kind":"SORT","substeps":["$30
+        ASC"]},{"kind":"JOIN","substeps":["$30 := $10, $31 := $11, $32 := $2","INNER
+        HASH JOIN ALL  WITH ALL  ON $11 = $1"]},{"kind":"WRITE","substeps":["$40,
+        $41, $42","TO __stage00_output"]}],"slotMs":"108","computeMode":"BIGQUERY"}],"estimatedBytesProcessed":"33521634","timeline":[{"elapsedMs":"125","totalSlotMs":"108","pendingUnits":"0","completedUnits":"2","estimatedRunnableUnits":"0"}],"totalPartitionsProcessed":"0","totalBytesProcessed":"33521634","totalBytesBilled":"33554432","billingTier":1,"totalSlotMs":"108","cacheHit":false,"referencedTables":[{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_daily_schedule_feeds"},{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"dim_schedule_feeds"}],"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"INDEX_CONFIG_NOT_AVAILABLE","message":"There
+        is no index configuration for the base table `cal-itp-data-infra:mart_gtfs.dim_schedule_feeds`.","baseTable":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"dim_schedule_feeds"}},{"code":"INDEX_CONFIG_NOT_AVAILABLE","message":"There
+        is no index configuration for the base table `cal-itp-data-infra:mart_gtfs.fct_daily_schedule_feeds`.","baseTable":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_daily_schedule_feeds"}}]},"performanceInsights":{"avgPreviousExecutionMs":"32"},"queryInfo":{"optimizationDetails":{"optimizations":[{"enhanced_vectorization":"applied"},{"short_query_optimization":"applied"}]}},"transferredBytes":"0","metadataCacheStatistics":{"tableMetadataCacheUsage":[{"tableReference":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_daily_schedule_feeds"},"unusedReason":"OTHER_REASON","explanation":"Table
+        does not have CMETA."},{"tableReference":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"dim_schedule_feeds"},"unusedReason":"OTHER_REASON","explanation":"Table
+        does not have CMETA."}]}},"totalSlotMs":"108","finalExecutionDurationMs":"83"},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:03 GMT
+      ETag:
+      - d+vT89eHsyxLEGCIGKEQyQ==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '4723'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- each scheduled trip''s GTFS trip_id,
+      pattern (its GTFS shape), route and\n-- direction, on the feed version in effect
+      on its service date. A source knows\n-- the trip by its trip_short_name (the
+      APC trip number), so that is the lookup.\n-- With whole_routes, every trip on
+      each route and date that has one of the\n-- trip numbers comes back, so the
+      scheduled trips the source has no record of\n-- can be added as canceled. A
+      window over the same scan finds the routes, so\n-- this reads no more than the
+      trip-number lookup does\nselect\n    trips.service_date,\n    trips.trip_short_name,\n    trips.trip_id,\n    trips.shape_id
+      as pattern_id,\n    trips.route_id,\n    trips.direction_id,\n    trips.feed_key\nfrom
+      mart_gtfs.fct_scheduled_trips as trips\nwhere trips.service_date in (date ''2025-09-02'')\n    and
+      trips.feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\nqualify logical_or(trips.trip_short_name
+      in (''4001094'', ''4001100''))\n    over (partition by trips.service_date, trips.route_id)\norder
+      by service_date, trip_short_name\n", "requestId": "877a1ed8-ddef-4228-ae1d-5e2fec08eaf9"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '1212'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATE","mode":"NULLABLE"},{"name":"trip_short_name","type":"STRING","mode":"NULLABLE"},{"name":"trip_id","type":"STRING","mode":"NULLABLE"},{"name":"pattern_id","type":"STRING","mode":"NULLABLE"},{"name":"route_id","type":"STRING","mode":"NULLABLE"},{"name":"direction_id","type":"INTEGER","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_hsju0Q9D7JezS8u7gNXXrKDS4NwV","location":"us-west2"},"totalRows":"143","rows":[{"f":[{"v":"2025-09-02"},{"v":"4001001"},{"v":"14120295-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001002"},{"v":"14120311-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001003"},{"v":"14120299-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001004"},{"v":"14120310-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001005"},{"v":"14120315-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1176"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001006"},{"v":"14120290-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001007"},{"v":"14120263-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001008"},{"v":"14120177-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001009"},{"v":"14120298-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001010"},{"v":"14120309-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1187"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001011"},{"v":"14120314-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1177"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001012"},{"v":"14120289-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001013"},{"v":"14120302-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001014"},{"v":"14120178-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001015"},{"v":"14120216-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001016"},{"v":"14120308-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001017"},{"v":"14120274-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001018"},{"v":"14120285-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001019"},{"v":"14120301-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001020"},{"v":"14120179-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001021"},{"v":"14120217-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001022"},{"v":"14120307-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001023"},{"v":"14120278-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001024"},{"v":"14120284-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001025"},{"v":"14120218-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001026"},{"v":"14120181-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001027"},{"v":"14120300-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001028"},{"v":"14120180-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001029"},{"v":"14120219-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001030"},{"v":"14120312-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001031"},{"v":"14120279-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001032"},{"v":"14120277-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001033"},{"v":"14120220-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001034"},{"v":"14120269-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001035"},{"v":"14120232-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001036"},{"v":"14120183-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001037"},{"v":"14120222-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001038"},{"v":"14120305-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001039"},{"v":"14120221-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001040"},{"v":"14120185-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001041"},{"v":"14120275-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001042"},{"v":"14120182-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001043"},{"v":"14120223-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001044"},{"v":"14120186-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001045"},{"v":"14120262-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001046"},{"v":"14120276-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001047"},{"v":"14120224-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001048"},{"v":"14120187-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001049"},{"v":"14120280-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001050"},{"v":"14120188-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001051"},{"v":"14120225-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001052"},{"v":"14120261-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001053"},{"v":"14120281-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001054"},{"v":"14120189-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001055"},{"v":"14120264-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001056"},{"v":"14120260-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001057"},{"v":"14120226-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001058"},{"v":"14120190-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001059"},{"v":"14120228-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001060"},{"v":"14120227-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001061"},{"v":"14120215-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001062"},{"v":"14120191-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001063"},{"v":"14120229-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001064"},{"v":"14120258-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001065"},{"v":"14120230-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001066"},{"v":"14120192-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001067"},{"v":"14120287-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001068"},{"v":"14120193-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001069"},{"v":"14120214-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001070"},{"v":"14120259-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001071"},{"v":"14120231-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001072"},{"v":"14120194-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001073"},{"v":"14120283-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001074"},{"v":"14120195-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001075"},{"v":"14120282-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001076"},{"v":"14120196-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001077"},{"v":"14120233-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001078"},{"v":"14120240-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001079"},{"v":"14120234-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001080"},{"v":"14120197-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001081"},{"v":"14120235-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001082"},{"v":"14120198-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001083"},{"v":"14120236-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001084"},{"v":"14120304-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001085"},{"v":"14120288-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001086"},{"v":"14120199-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001087"},{"v":"14120270-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001088"},{"v":"14120271-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001089"},{"v":"14120238-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001090"},{"v":"14120200-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001091"},{"v":"14120239-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001092"},{"v":"14120201-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001093"},{"v":"14120296-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001094"},{"v":"14120272-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001095"},{"v":"14120255-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001096"},{"v":"14120202-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001097"},{"v":"14120241-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001098"},{"v":"14120306-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001099"},{"v":"14120242-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001100"},{"v":"14120203-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001101"},{"v":"14120303-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001102"},{"v":"14120204-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001103"},{"v":"14120175-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001104"},{"v":"14120237-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001105"},{"v":"14120243-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001106"},{"v":"14120205-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001107"},{"v":"14120244-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001108"},{"v":"14120266-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001109"},{"v":"14120292-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001110"},{"v":"14120206-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001111"},{"v":"14120245-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001112"},{"v":"14120313-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001113"},{"v":"14120291-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001114"},{"v":"14120267-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001115"},{"v":"14120246-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001116"},{"v":"14120207-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001117"},{"v":"14120247-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001118"},{"v":"14120268-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001119"},{"v":"14120294-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001120"},{"v":"14120208-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001121"},{"v":"14120248-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001122"},{"v":"14120209-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001123"},{"v":"14120249-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001124"},{"v":"14120184-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001125"},{"v":"14120250-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001126"},{"v":"14120210-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001127"},{"v":"14120257-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001128"},{"v":"14120211-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001129"},{"v":"14120251-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001130"},{"v":"14120212-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001131"},{"v":"14120252-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001132"},{"v":"14120213-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001133"},{"v":"14120253-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001134"},{"v":"14120174-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001135"},{"v":"14120254-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001136"},{"v":"14120176-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001137"},{"v":"14120265-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001138"},{"v":"14120173-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001139"},{"v":"14120256-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001140"},{"v":"14120286-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001141"},{"v":"14120297-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001142"},{"v":"14120293-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001143"},{"v":"14120273-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1188"},{"v":"ECR"},{"v":"1"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]}],"totalBytesProcessed":"16210046","jobComplete":true,"cacheHit":false,"queryId":"job_hsju0Q9D7JezS8u7gNXXrKDS4NwV","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"16777216","totalSlotMs":"80","location":"us-west2","creationTime":"1796431143706","startTime":"1796431143761","endTime":"1796431143930","pageRowCount":"143","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:03 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '25686'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_hsju0Q9D7JezS8u7gNXXrKDS4NwV?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"uqBE6nxRIhTEyjov+oaInQ==","id":"cal-itp-data-infra:us-west2.job_hsju0Q9D7JezS8u7gNXXrKDS4NwV","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_hsju0Q9D7JezS8u7gNXXrKDS4NwV?location=us-west2","configuration":{"query":{"query":"--
+        each scheduled trip''s GTFS trip_id, pattern (its GTFS shape), route and\n--
+        direction, on the feed version in effect on its service date. A source knows\n--
+        the trip by its trip_short_name (the APC trip number), so that is the lookup.\n--
+        With whole_routes, every trip on each route and date that has one of the\n--
+        trip numbers comes back, so the scheduled trips the source has no record of\n--
+        can be added as canceled. A window over the same scan finds the routes, so\n--
+        this reads no more than the trip-number lookup does\nselect\n    trips.service_date,\n    trips.trip_short_name,\n    trips.trip_id,\n    trips.shape_id
+        as pattern_id,\n    trips.route_id,\n    trips.direction_id,\n    trips.feed_key\nfrom
+        mart_gtfs.fct_scheduled_trips as trips\nwhere trips.service_date in (date
+        ''2025-09-02'')\n    and trips.feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\nqualify
+        logical_or(trips.trip_short_name in (''4001094'', ''4001100''))\n    over
+        (partition by trips.service_date, trips.route_id)\norder by service_date,
+        trip_short_name\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anonce05b15c81e37f236d2eedb28fcb111a6a09d6216d00bb02c031263a75ad6adc"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_hsju0Q9D7JezS8u7gNXXrKDS4NwV","location":"us-west2"},"statistics":{"creationTime":"1796431143706","startTime":"1796431143761","endTime":"1796431143930","totalBytesProcessed":"16210046","query":{"queryPlan":[{"name":"S00:
+        Output","id":"0","startMs":"1796431143801","endMs":"1796431143873","waitRatioAvg":0.0082644628099173556,"waitMsAvg":"1","waitRatioMax":0.0082644628099173556,"waitMsMax":"1","readRatioAvg":1,"readMsAvg":"121","readRatioMax":1,"readMsMax":"121","computeRatioAvg":0.23966942148760331,"computeMsAvg":"29","computeRatioMax":0.23966942148760331,"computeMsMax":"29","writeRatioAvg":0,"writeMsAvg":"0","writeRatioMax":0,"writeMsMax":"0","shuffleOutputBytes":"0","shuffleOutputBytesSpilled":"0","recordsRead":"202095","recordsWritten":"143","parallelInputs":"2","completedParallelInputs":"2","status":"COMPLETE","steps":[{"kind":"READ","substeps":["$1:service_date,
+        $2:feed_key, $3:trip_id, $4:trip_short_name, $5:direction_id, $6:route_id,
+        $7:shape_id","FROM mart_gtfs.fct_scheduled_trips","WHERE and(in($1, 20333),
+        in($2, ''7994c142038afeda50fb6dbe67d720c4''))"]},{"kind":"SORT","substeps":["$40
+        ASC, $43 ASC"]},{"kind":"FILTER","substeps":["$10"]},{"kind":"ANALYTIC_FUNCTION","substeps":["$10
+        := LOGICAL_OR($37) OVER (PARTITION BY $30, $35 ROWS BETWEEN UNBOUNDED PRECEDING
+        AND UNBOUNDED FOLLOWING)"]},{"kind":"SORT","substeps":["$1 ASC, $6 ASC"]},{"kind":"COMPUTE","substeps":["$20
+        := in($4, ''4001094'', ''4001100'')"]},{"kind":"WRITE","substeps":["$50, $51,
+        $52, $53, $54, $55, $56","TO __stage00_output"]}],"slotMs":"80","computeMode":"BIGQUERY"}],"estimatedBytesProcessed":"16210046","timeline":[{"elapsedMs":"113","totalSlotMs":"80","pendingUnits":"0","completedUnits":"2","estimatedRunnableUnits":"0"}],"totalPartitionsProcessed":"0","totalBytesProcessed":"16210046","totalBytesBilled":"16777216","billingTier":1,"totalSlotMs":"80","cacheHit":false,"referencedTables":[{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_scheduled_trips"}],"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"INDEX_CONFIG_NOT_AVAILABLE","message":"There
+        is no index configuration for the base table `cal-itp-data-infra:mart_gtfs.fct_scheduled_trips`.","baseTable":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_scheduled_trips"}}]},"queryInfo":{"optimizationDetails":{"optimizations":[{"enhanced_vectorization":"applied"},{"short_query_optimization":"applied"}]}},"transferredBytes":"0","metadataCacheStatistics":{"tableMetadataCacheUsage":[{"tableReference":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_scheduled_trips"},"staleness":"0s"}]}},"totalSlotMs":"80","finalExecutionDurationMs":"75"},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:04 GMT
+      ETag:
+      - uqBE6nxRIhTEyjov+oaInQ==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '4644'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- the schedule feed version in effect
+      on each service date. The feed can change\n-- part way through a window, and
+      its _valid_from is what partitions the\n-- feed-versioned tables (dim_stop_times),
+      so later queries take these as\n-- literals to keep their scans pruned\nselect\n    feeds.date
+      as service_date,\n    feeds.feed_key,\n    versions._valid_from as feed_valid_from\nfrom
+      mart_gtfs.fct_daily_schedule_feeds as feeds\ninner join mart_gtfs.dim_schedule_feeds
+      as versions\n    on versions.key = feeds.feed_key\nwhere feeds.date in (date
+      ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay Area 511 SamTrans Schedule''\norder
+      by service_date\n", "requestId": "b8efc041-c477-4a78-9f7d-88a012761a45"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '823'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATETIME","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"},{"name":"feed_valid_from","type":"TIMESTAMP","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_4FG9BNBX2QMItLd4Y7IMrG-En1wM","location":"us-west2"},"totalRows":"1","rows":[{"f":[{"v":"2025-09-02T00:00:00"},{"v":"7994c142038afeda50fb6dbe67d720c4"},{"v":"1755831690152012"}]}],"totalBytesProcessed":"0","jobComplete":true,"cacheHit":true,"queryId":"job_4FG9BNBX2QMItLd4Y7IMrG-En1wM","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"0","location":"us-west2","creationTime":"1796431144100","startTime":"1796431144133","endTime":"1796431144174","pageRowCount":"1","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:04 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '796'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_4FG9BNBX2QMItLd4Y7IMrG-En1wM?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"4sRWJ2aXnvb/9YMDc2YGcQ==","id":"cal-itp-data-infra:us-west2.job_4FG9BNBX2QMItLd4Y7IMrG-En1wM","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_4FG9BNBX2QMItLd4Y7IMrG-En1wM?location=us-west2","configuration":{"query":{"query":"--
+        the schedule feed version in effect on each service date. The feed can change\n--
+        part way through a window, and its _valid_from is what partitions the\n--
+        feed-versioned tables (dim_stop_times), so later queries take these as\n--
+        literals to keep their scans pruned\nselect\n    feeds.date as service_date,\n    feeds.feed_key,\n    versions._valid_from
+        as feed_valid_from\nfrom mart_gtfs.fct_daily_schedule_feeds as feeds\ninner
+        join mart_gtfs.dim_schedule_feeds as versions\n    on versions.key = feeds.feed_key\nwhere
+        feeds.date in (date ''2025-09-02'')\n    and feeds.gtfs_dataset_name = ''Bay
+        Area 511 SamTrans Schedule''\norder by service_date\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anone6ae14ac6abd32a48088fb0d379096facef551a964e4b37b7bfa9d7e72936a0f"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_4FG9BNBX2QMItLd4Y7IMrG-En1wM","location":"us-west2"},"statistics":{"creationTime":"1796431144100","startTime":"1796431144133","endTime":"1796431144174","totalBytesProcessed":"0","query":{"totalBytesProcessed":"0","totalBytesBilled":"0","cacheHit":true,"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"QUERY_CACHE_HIT","message":"Search
+        indexes are not used because the query was cached."}]}}},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:04 GMT
+      ETag:
+      - 4sRWJ2aXnvb/9YMDc2YGcQ==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1983'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"maximumBytesBilled": "21474836480", "useLegacySql": false, "formatOptions":
+      {"useInt64Timestamp": true}, "query": "-- each scheduled trip''s GTFS trip_id,
+      pattern (its GTFS shape), route and\n-- direction, on the feed version in effect
+      on its service date. A source knows\n-- the trip by its trip_short_name (the
+      APC trip number), so that is the lookup\nselect\n    trips.service_date,\n    trips.trip_short_name,\n    trips.trip_id,\n    trips.shape_id
+      as pattern_id,\n    trips.route_id,\n    trips.direction_id,\n    trips.feed_key\nfrom
+      mart_gtfs.fct_scheduled_trips as trips\nwhere trips.service_date in (date ''2025-09-02'')\n    and
+      trips.feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and trips.trip_short_name
+      in (''4001094'', ''4001100'')\norder by service_date, trip_short_name\n", "requestId":
+      "66336514-afc1-4c68-b94d-7db17949a53e"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '847'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/queries?prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#queryResponse","schema":{"fields":[{"name":"service_date","type":"DATE","mode":"NULLABLE"},{"name":"trip_short_name","type":"STRING","mode":"NULLABLE"},{"name":"trip_id","type":"STRING","mode":"NULLABLE"},{"name":"pattern_id","type":"STRING","mode":"NULLABLE"},{"name":"route_id","type":"STRING","mode":"NULLABLE"},{"name":"direction_id","type":"INTEGER","mode":"NULLABLE"},{"name":"feed_key","type":"STRING","mode":"NULLABLE"}]},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_o9pyIIixouj2Crt_PXaccYfTNV5z","location":"us-west2"},"totalRows":"2","rows":[{"f":[{"v":"2025-09-02"},{"v":"4001094"},{"v":"14120272-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]},{"f":[{"v":"2025-09-02"},{"v":"4001100"},{"v":"14120203-151-Blocks-Weekday-60"},{"v":"SamTrans232:ECR1189"},{"v":"ECR"},{"v":"0"},{"v":"7994c142038afeda50fb6dbe67d720c4"}]}],"totalBytesProcessed":"16210046","jobComplete":true,"cacheHit":false,"queryId":"job_o9pyIIixouj2Crt_PXaccYfTNV5z","jobCreationReason":{"code":"REQUESTED"},"totalBytesBilled":"16777216","totalSlotMs":"35","location":"us-west2","creationTime":"1796431144383","startTime":"1796431144417","endTime":"1796431144532","pageRowCount":"2","statementType":"SELECT"}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:04 GMT
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '1289'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip
+      Connection:
+      - keep-alive
+      X-Server-Timeout:
+      - '128'
+    method: GET
+    uri: https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_o9pyIIixouj2Crt_PXaccYfTNV5z?projection=full&location=us-west2&prettyPrint=false
+  response:
+    body:
+      string: '{"kind":"bigquery#job","etag":"z3bg8XJ4nkq9EjOlnlCdrw==","id":"cal-itp-data-infra:us-west2.job_o9pyIIixouj2Crt_PXaccYfTNV5z","selfLink":"https://bigquery.googleapis.com/bigquery/v2/projects/cal-itp-data-infra/jobs/job_o9pyIIixouj2Crt_PXaccYfTNV5z?location=us-west2","configuration":{"query":{"query":"--
+        each scheduled trip''s GTFS trip_id, pattern (its GTFS shape), route and\n--
+        direction, on the feed version in effect on its service date. A source knows\n--
+        the trip by its trip_short_name (the APC trip number), so that is the lookup\nselect\n    trips.service_date,\n    trips.trip_short_name,\n    trips.trip_id,\n    trips.shape_id
+        as pattern_id,\n    trips.route_id,\n    trips.direction_id,\n    trips.feed_key\nfrom
+        mart_gtfs.fct_scheduled_trips as trips\nwhere trips.service_date in (date
+        ''2025-09-02'')\n    and trips.feed_key in (''7994c142038afeda50fb6dbe67d720c4'')\n    and
+        trips.trip_short_name in (''4001094'', ''4001100'')\norder by service_date,
+        trip_short_name\n","destinationTable":{"projectId":"cal-itp-data-infra","datasetId":"_7936cfda94c6274fd1895cee9ef6bf958f93ec96","tableId":"anon4cbe9513f01de3a7412ed2560ea8d86b724cfcea751ef1eb6cdd1926c6db4937"},"writeDisposition":"WRITE_TRUNCATE","priority":"INTERACTIVE","maximumBytesBilled":"21474836480","useLegacySql":false},"jobType":"QUERY"},"jobReference":{"projectId":"cal-itp-data-infra","jobId":"job_o9pyIIixouj2Crt_PXaccYfTNV5z","location":"us-west2"},"statistics":{"creationTime":"1796431144383","startTime":"1796431144417","endTime":"1796431144532","totalBytesProcessed":"16210046","query":{"queryPlan":[{"name":"S00:
+        Output","id":"0","startMs":"1796431144457","endMs":"1796431144480","waitRatioAvg":0.043478260869565216,"waitMsAvg":"1","waitRatioMax":0.043478260869565216,"waitMsMax":"1","readRatioAvg":0.782608695652174,"readMsAvg":"18","readRatioMax":0.782608695652174,"readMsMax":"18","computeRatioAvg":1,"computeMsAvg":"23","computeRatioMax":1,"computeMsMax":"23","writeRatioAvg":0,"writeMsAvg":"0","writeRatioMax":0,"writeMsMax":"0","shuffleOutputBytes":"0","shuffleOutputBytesSpilled":"0","recordsRead":"202095","recordsWritten":"2","parallelInputs":"2","completedParallelInputs":"2","status":"COMPLETE","steps":[{"kind":"READ","substeps":["$1:service_date,
+        $2:feed_key, $3:trip_id, $4:trip_short_name, $5:direction_id, $6:route_id,
+        $7:shape_id","FROM mart_gtfs.fct_scheduled_trips","WHERE and(in($1, 20333),
+        in($2, ''7994c142038afeda50fb6dbe67d720c4''), in($4, ''4001094'', ''4001100''))"]},{"kind":"SORT","substeps":["$1
+        ASC, $4 ASC"]},{"kind":"WRITE","substeps":["$20, $21, $22, $23, $24, $25,
+        $26","TO __stage00_output"]}],"slotMs":"35","computeMode":"BIGQUERY"}],"estimatedBytesProcessed":"16210046","timeline":[{"elapsedMs":"64","totalSlotMs":"35","pendingUnits":"0","completedUnits":"2","estimatedRunnableUnits":"0"}],"totalPartitionsProcessed":"0","totalBytesProcessed":"16210046","totalBytesBilled":"16777216","billingTier":1,"totalSlotMs":"35","cacheHit":false,"referencedTables":[{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_scheduled_trips"}],"statementType":"SELECT","searchStatistics":{"indexUsageMode":"UNUSED","indexUnusedReasons":[{"code":"INDEX_CONFIG_NOT_AVAILABLE","message":"There
+        is no index configuration for the base table `cal-itp-data-infra:mart_gtfs.fct_scheduled_trips`.","baseTable":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_scheduled_trips"}}]},"performanceInsights":{"avgPreviousExecutionMs":"25"},"queryInfo":{"optimizationDetails":{"optimizations":[{"enhanced_vectorization":"applied"},{"short_query_optimization":"applied"}]}},"transferredBytes":"0","metadataCacheStatistics":{"tableMetadataCacheUsage":[{"tableReference":{"projectId":"cal-itp-data-infra","datasetId":"mart_gtfs","tableId":"fct_scheduled_trips"},"staleness":"0s"}]}},"totalSlotMs":"35","finalExecutionDurationMs":"27"},"status":{"state":"DONE"},"principal_subject":"principal://iam.googleapis.com/locations/global/workforcePools/dot-ca-gov/subject/Anna.Paten@dot.ca.gov","jobCreationReason":{"code":"REQUESTED"}}'
+    headers:
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      Content-Type:
+      - application/json; charset=UTF-8
+      Date:
+      - Sat, 05 Dec 2026 00:39:04 GMT
+      ETag:
+      - z3bg8XJ4nkq9EjOlnlCdrw==
+      Server:
+      - ESF
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Origin
+      - X-Origin
+      - Referer
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '4044'
+    status:
+      code: 200
+      message: OK
+version: 1

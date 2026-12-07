@@ -23,15 +23,18 @@ import pytest
 from converters import apc_samtrans
 from converters.schema import (
     DATE_DTYPE,
+    IN_SERVICE,
     STOP_VISITS,
     TRIPS_PERFORMED,
     TidesTables,
     validate_tables,
 )
 from converters.warehouse_gtfs import (
+    CANCELED_VEHICLE_ID,
     SAMTRANS_SCHEDULE_FEED,
     TRIP_PATTERN_COLUMNS,
     TRIP_STOP_COLUMNS,
+    attach_canceled_trips,
     attach_pattern_stops,
     attach_patterns,
     get_shapes,
@@ -97,6 +100,35 @@ class TestGetTripPatterns:
     def test_one_pattern_per_trip_and_date(self, trip_patterns):
         assert not trip_patterns.duplicated(["service_date", "trip_short_name"]).any()
         assert trip_patterns["pattern_id"].notna().all()
+
+
+class TestGetTripPatternsWholeRoutes:
+    """``whole_routes``: every trip on the routes the trip numbers are on, so
+    the ones the source has no record of can be added as canceled."""
+
+    @pytest.fixture
+    def route_trips(self, bq_client):
+        return get_trip_patterns(
+            bq_client,
+            feed_name=SAMTRANS_SCHEDULE_FEED,
+            service_dates=SERVICE_DATES,
+            trip_short_names=list(ECR_TRIPS),
+            whole_routes=True,
+        )
+
+    @pytest.mark.vcr
+    def test_the_whole_route_comes_back(self, route_trips, trip_patterns):
+        found = dict(zip(route_trips["trip_short_name"], route_trips["trip_id"]))
+        # the trips asked for, as the plain lookup finds them, and many more
+        assert ECR_TRIPS.items() <= found.items()
+        assert len(route_trips) > 10 * len(ECR_TRIPS)
+        assert set(route_trips["route_id"]) == set(trip_patterns["route_id"])
+        assert list(route_trips.columns) == TRIP_PATTERN_COLUMNS
+
+    @pytest.mark.vcr
+    def test_one_row_per_scheduled_trip(self, route_trips):
+        assert not route_trips.duplicated(["service_date", "trip_id"]).any()
+        assert route_trips["pattern_id"].notna().all()
 
 
 class TestGetShapes:
@@ -289,6 +321,17 @@ class TestAttachPatterns:
                 before.drop(columns=filled, errors="ignore"),
             )
 
+    def test_ignores_a_repeated_number_the_source_does_not_have(self, tables):
+        # with whole_routes the schedule brings the route's other trips too; a
+        # repeated number among those is matched to nothing, so it is no error
+        patterns = trip_pattern_rows(
+            ("2025-09-02", "4001100", "shape-ecr"),
+            ("2025-09-02", "9999999", "shape-a"),
+            ("2025-09-02", "9999999", "shape-b"),
+        )
+        attached = attach(tables, patterns)
+        assert set(pattern_of(attached.trips_performed, "4001100")) == {"shape-ecr"}
+
     def test_rejects_a_trip_number_with_two_scheduled_trips(self, tables):
         patterns = trip_pattern_rows(
             ("2025-09-02", "4001100", "shape-a"),
@@ -372,11 +415,12 @@ class TestAttachPatternStopsToRecordedTrips:
         # pattern order and performed order agree
         assert visits["scheduled_stop_sequence"].is_monotonic_increasing
         assert visits["trip_stop_sequence"].tolist() == list(range(1, len(visits) + 1))
-        # any skipped stop lies between the first and last served stop
-        skipped = visits.loc[visits["schedule_relationship"] == "Skipped"]
-        assert skipped["trip_stop_sequence"].between(
-            served["trip_stop_sequence"].min(), served["trip_stop_sequence"].max()
-        ).all()
+        # every scheduled stop is visited, served or skipped, from the
+        # pattern's first stop to its last
+        scheduled = trip_stops.loc[trip_stops["trip_id"] == ECR_TRIPS["4001100"]]
+        assert visits["scheduled_stop_sequence"].tolist() == sorted(
+            scheduled["scheduled_stop_sequence"].tolist()
+        )
 
 
 # every APC fixture, converted together as the runbook does: about 20 timed
@@ -606,6 +650,8 @@ class TestAttachPatternStops:
             ("t1", 2): (hms("24:15:00"), hms("24:15:20")),
         }
         t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}, times)), "t1")
+        # s4 to s6, trailing skips, have no GTFS time in this fixture
+        t1 = t1.head(3)
         assert t1["schedule_arrival_time"].tolist() == [
             pd.Timestamp("2025-09-02 23:59:00"),
             pd.Timestamp("2025-09-03 00:07:00"),
@@ -643,17 +689,22 @@ class TestAttachPatternStops:
         assert s3["trip_stop_sequence"] == 3
         assert s3["scheduled_stop_sequence"] == 3
 
-    def test_nothing_is_added_outside_the_served_range(self):
-        # the trip was first recorded at s2 and last at s4: whether it ran s1,
-        # s5 and s6 at all is unknown (short turn, swap, edge of the extract)
+    def test_stops_before_and_after_the_record_are_skipped(self):
+        # the trip was first recorded at s2 and last at s4. SamTrans does not
+        # run partial trips, so its APC was most likely off at s1 and after s4:
+        # those stops are skipped, as the ones it passed in between are
         tables = make_tables(
             {"t1": ("p1", "In service")},
             [("t1", "s2", 0), ("t1", "s4", 4)],
         )
         t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN})), "t1")
-        assert t1["stop_id"].tolist() == ["s2", "s3", "s4"]
-        assert t1["trip_stop_sequence"].tolist() == [1, 2, 3]
-        assert t1["scheduled_stop_sequence"].tolist() == [2, 3, 4]
+        assert t1["stop_id"].tolist() == PATTERN
+        assert t1["schedule_relationship"].tolist() == [
+            "Skipped", "Scheduled", "Skipped", "Scheduled", "Skipped", "Skipped",
+        ]
+        assert t1["trip_stop_sequence"].tolist() == [1, 2, 3, 4, 5, 6]
+        assert t1["scheduled_stop_sequence"].tolist() == [1, 2, 3, 4, 5, 6]
+        assert t1.loc[t1["schedule_relationship"] == "Skipped", "actual_arrival_time"].isna().all()
 
     def test_a_trip_with_every_stop_served_is_unchanged_but_numbered(self):
         tables = make_tables(
@@ -682,9 +733,9 @@ class TestAttachPatternStops:
             [("t1", "s1", 0), ("t1", "s2", 2), ("t1", "x9", 3), ("t1", "s4", 6)],
         )
         t1 = run(attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN})), "t1")
-        assert t1["stop_id"].tolist() == ["s1", "s2", "x9", "s3", "s4"]
+        assert t1["stop_id"].tolist() == ["s1", "s2", "x9", "s3", "s4", "s5", "s6"]
         assert t1["schedule_relationship"].tolist() == [
-            "Scheduled", "Scheduled", "Scheduled", "Skipped", "Scheduled",
+            "Scheduled", "Scheduled", "Scheduled", "Skipped", "Scheduled", "Skipped", "Skipped",
         ]
         x9 = t1.loc[t1["stop_id"] == "x9"].iloc[0]
         assert pd.isna(x9["scheduled_stop_sequence"])
@@ -711,7 +762,7 @@ class TestAttachPatternStops:
         )
         stops = trip_stop_rows({"t1": PATTERN, "t2": ["s1", "s3", "s4"]})
         attached = attach_pattern_stops(tables, stops)
-        assert run(attached, "t1")["stop_id"].tolist() == ["s1", "s2", "s3", "s4"]
+        assert run(attached, "t1")["stop_id"].tolist() == PATTERN
         assert run(attached, "t2")["stop_id"].tolist() == ["s1", "s3", "s4"]
 
     def test_every_vehicle_on_a_trip_gets_skips_within_its_own_run(self):
@@ -728,6 +779,25 @@ class TestAttachPatternStops:
         attached = attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}))
         assert run(attached, "t1-a")["stop_id"].tolist() == ["s1", "s2", "s3"]
         assert run(attached, "t1-b")["stop_id"].tolist() == ["s4", "s5", "s6"]
+
+    def test_a_trip_run_by_several_buses_is_extended_by_its_ends(self):
+        # t1-a served s2 and s3, then t1-b took over at s5. The scheduled
+        # trip's leading s1 goes to t1-a, its trailing s6 to t1-b. Nobody
+        # knows which bus passed s4 at the handover, so it is not added
+        tables = make_tables(
+            {"t1-a": ("p1", "In service"), "t1-b": ("p1", "In service")},
+            [("t1-a", "s2", 0), ("t1-a", "s3", 4), ("t1-b", "s5", 8)],
+        )
+        tables = tables._replace(
+            trips_performed=tables.trips_performed.assign(
+                trip_id_scheduled=pd.array(["t1", "t1"], dtype="string")
+            )
+        )
+        attached = attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}))
+        validate_tables(attached)
+        assert run(attached, "t1-a")["stop_id"].tolist() == ["s1", "s2", "s3"]
+        assert run(attached, "t1-b")["stop_id"].tolist() == ["s5", "s6"]
+        assert run(attached, "t1-b")["trip_stop_sequence"].tolist() == [1, 2]
 
     def test_trips_without_a_pattern_are_left_alone(self):
         tables = make_tables(
@@ -755,3 +825,120 @@ class TestAttachPatternStops:
             .reset_index(drop=True),
         )
         pd.testing.assert_frame_equal(attached.trips_performed, tables.trips_performed)
+
+
+# ---------------------------------------------------------------------------
+# scheduled trips the source has no record of
+#
+# A trip the schedule has on a route and date the APC recorded, but the APC
+# does not, is taken as not run: trips_performed "Canceled", and a "Missing"
+# stop visit per scheduled stop.
+
+
+class TestAttachCanceledTrips:
+    @pytest.fixture
+    def tables(self):
+        # T1 and T3 ran, 08:00 to 08:40:20; T2 (08:15) between them did not
+        return make_tables(
+            {"T1": ("P", IN_SERVICE), "T3": ("P", IN_SERVICE)},
+            [("T1", "s1", 0), ("T1", "s2", 5), ("T1", "s3", 10),
+             ("T3", "s1", 30), ("T3", "s2", 35), ("T3", "s3", 40)],
+        )
+
+    @staticmethod
+    def schedule(*trips):
+        """Patterns and stop times for scheduled trips (number, first stop's
+        H:MM:SS), each serving s1, s2, s3 five minutes apart."""
+        patterns = trip_pattern_rows(*[("2025-09-02", number, "P") for number, _ in trips])
+        stops, times = {}, {}
+        for number, start in trips:
+            trip_id = f"gtfs-{number}-2025-09-02"
+            stops[trip_id] = ["s1", "s2", "s3"]
+            for position in range(3):
+                second = hms(start) + 300 * position
+                times[(trip_id, position)] = (second, second + 30)
+        return patterns, trip_stop_rows(stops, times)
+
+    def add(self, tables, patterns, stops):
+        return attach_canceled_trips(
+            tables, patterns, stops, apc_samtrans.trip_numbers(tables.trips_performed)
+        )
+
+    def test_an_unrecorded_trip_is_canceled(self, tables):
+        patterns, stops = self.schedule(("T1", "8:00:00"), ("T2", "8:15:00"), ("T3", "8:30:00"))
+        added = self.add(tables, patterns, stops)
+        validate_tables(added)
+
+        trips = added.trips_performed.set_index("trip_id_performed")
+        assert list(trips.index) == ["T1", "T3", "T2"]
+        canceled = trips.loc["T2"]
+        assert canceled["schedule_relationship"] == "Canceled"
+        assert canceled["trip_type"] == IN_SERVICE
+        assert canceled["vehicle_id"] == CANCELED_VEHICLE_ID
+        assert canceled["trip_id_scheduled"] == "gtfs-T2-2025-09-02"
+        assert canceled["pattern_id"] == "P"
+
+    def test_its_stops_are_missing_visits_with_their_schedule(self, tables):
+        patterns, stops = self.schedule(("T2", "8:15:00"))
+        visits = run(self.add(tables, patterns, stops), "T2")
+
+        assert visits["schedule_relationship"].tolist() == ["Missing"] * 3
+        assert visits["trip_stop_sequence"].tolist() == [1, 2, 3]
+        assert visits["scheduled_stop_sequence"].tolist() == [1, 2, 3]
+        assert visits["stop_id"].tolist() == ["s1", "s2", "s3"]
+        assert visits["pattern_id"].tolist() == ["P"] * 3
+        assert visits["schedule_arrival_time"].tolist() == [
+            pd.Timestamp("2025-09-02 08:15"),
+            pd.Timestamp("2025-09-02 08:20"),
+            pd.Timestamp("2025-09-02 08:25"),
+        ]
+        assert visits["schedule_departure_time"].iloc[0] == pd.Timestamp("2025-09-02 08:15:30")
+        assert visits["actual_arrival_time"].isna().all()
+        assert visits["actual_departure_time"].isna().all()
+
+    def test_only_trips_inside_the_time_the_source_covers(self, tables):
+        # 07:30 starts before the first APC record, 08:40 ends (08:50) after
+        # the last: the extract cannot say whether either ran
+        patterns, stops = self.schedule(("T0", "7:30:00"), ("T2", "8:15:00"), ("T4", "8:40:00"))
+        trips = self.add(tables, patterns, stops).trips_performed
+
+        assert set(trips["trip_id_performed"]) == {"T1", "T2", "T3"}
+
+    def test_a_trip_with_no_number_or_no_stops_is_left_out(self, tables):
+        patterns, stops = self.schedule(("T2", "8:15:00"))
+        unnumbered = patterns.assign(trip_short_name=pd.NA, trip_id="gtfs-unnumbered")
+        unnumbered_stops = stops.assign(trip_id="gtfs-unnumbered")
+        no_stops = trip_pattern_rows(("2025-09-02", "T5", "P"))
+        added = self.add(
+            tables,
+            pd.concat([unnumbered, no_stops], ignore_index=True),
+            unnumbered_stops,
+        )
+        assert set(added.trips_performed["trip_id_performed"]) == {"T1", "T3"}
+
+    def test_two_canceled_trips_sharing_a_number_stay_apart(self, tables):
+        patterns, stops = self.schedule(("T2", "8:15:00"))
+        twin = patterns.assign(trip_id="gtfs-T2-twin")
+        twin_stops = stops.assign(trip_id="gtfs-T2-twin")
+        added = self.add(
+            tables,
+            pd.concat([patterns, twin], ignore_index=True),
+            pd.concat([stops, twin_stops], ignore_index=True),
+        )
+        validate_tables(added)
+        assert set(added.trips_performed["trip_id_performed"]) == {
+            "T1", "T3", "T2-gtfs-T2-2025-09-02", "T2-gtfs-T2-twin",
+        }
+
+    def test_the_recorded_trips_are_unchanged(self, tables):
+        patterns, stops = self.schedule(("T1", "8:00:00"), ("T2", "8:15:00"), ("T3", "8:30:00"))
+        added = self.add(tables, patterns, stops)
+        for before, after in zip(tables, added):
+            recorded = after.loc[after["trip_id_performed"].isin(["T1", "T3"])]
+            pd.testing.assert_frame_equal(recorded.reset_index(drop=True), before)
+
+    def test_nothing_to_add_leaves_the_tables_alone(self, tables):
+        patterns, stops = self.schedule(("T1", "8:00:00"), ("T3", "8:30:00"))
+        added = self.add(tables, patterns, stops)
+        for before, after in zip(tables, added):
+            pd.testing.assert_frame_equal(after, before)

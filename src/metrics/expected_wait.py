@@ -8,6 +8,10 @@ and ``tests/metrics/test_expected_wait.py``. In short:
   every two in a row make a scheduled headway
 - a headway is measured only if both visits were served. A skip means nobody
   boarded or alighted, not that no bus came, so a gap across it is unknown
+- a trip that did not run (its visits ``Missing``, as on a canceled trip) is
+  still in the schedule, so its scheduled headways count, but no bus came: the
+  measured gap runs across it, from the bus before to the bus after, and is
+  held against the scheduled headway after the bus before
 - within a run of served visits, actual arrivals pair in the order the buses
   came and scheduled ones in scheduled order, so a bus passing another never
   makes a negative headway
@@ -16,16 +20,21 @@ and ``tests/metrics/test_expected_wait.py``. In short:
   left of the gap, so over a slice [s, e) of a gap [a, b) the waiting is
   ((b - s)^2 - (b - e)^2) / 2, and the expected wait is total waiting over
   total time covered
+- with ``gap_day_part="start"`` (the subtask's rule), a gap instead goes
+  whole to the day part of the hour it opens in: the first bus's arrival,
+  actual or scheduled
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 import numpy as np
 import pandas as pd
 
 from converters.schema import TidesTables
 from metrics._common import STOP, stop_visits
-from metrics.day_parts import TIME_PERIOD_ORDER, split_by_day_part
+from metrics.day_parts import TIME_PERIOD_ORDER, day_part, split_by_day_part
 
 # where headways are paired: never across service dates or patterns
 AT_STOP = ["service_date", *STOP]
@@ -48,11 +57,18 @@ COLUMNS = [
 ]
 
 
-def calculate_expected_wait(tables: TidesTables) -> pd.DataFrame:
+def calculate_expected_wait(
+    tables: TidesTables, *, gap_day_part: Literal["split", "start"] = "split"
+) -> pd.DataFrame:
     """Expected and excess wait per stop and day part.
 
     Every pattern stop but the first is reported, timepoint or not. Service
     dates are pooled.
+
+    ``gap_day_part`` is how a gap is put in day parts: ``"split"`` cuts it at
+    day part boundaries by the time it covers; ``"start"`` puts it whole in
+    the day part of the hour it opens in, as ``subtasks/other_metrics`` does.
+    The counts and averages below are then over whole gaps.
 
     Returns:
         One row per stop and day part that a scheduled or measured gap covers:
@@ -73,19 +89,21 @@ def calculate_expected_wait(tables: TidesTables) -> pd.DataFrame:
         A stop and day part with scheduled headways but none measured has
         ``n_headways`` 0 and NaN for everything measured.
     """
+    if gap_day_part not in ("split", "start"):
+        raise ValueError(f'gap_day_part must be "split" or "start", not {gap_day_part!r}')
     visits = stop_visits(tables)
     visits = visits.loc[
         ~visits["first_stop"] & visits["schedule_arrival_time"].notna()
     ].sort_values([*AT_STOP, "schedule_arrival_time"], ignore_index=True)
 
     scheduled = _summarise(
-        _slices(_scheduled_gaps(visits)),
+        _slices(_scheduled_gaps(visits), gap_day_part),
         count="n_scheduled_headways",
         mean="mean_scheduled_headway_seconds",
         median="median_scheduled_headway_seconds",
         wait="scheduled_expected_wait_seconds",
     )
-    measured_slices = _slices(_measured_gaps(visits))
+    measured_slices = _slices(_measured_gaps(visits), gap_day_part)
     measured = _summarise(
         measured_slices,
         count="n_headways",
@@ -124,18 +142,30 @@ def _scheduled_gaps(visits: pd.DataFrame) -> pd.DataFrame:
 def _measured_gaps(visits: pd.DataFrame) -> pd.DataFrame:
     """The gaps between consecutive served visits, in the order buses came.
 
-    Also carries ``scheduled_seconds``, the scheduled gap each is paired with.
+    Also carries ``scheduled_seconds``, the scheduled gap each is paired with:
+    from the scheduled arrival of the bus opening it (in scheduled order) to
+    the next scheduled arrival at the stop, run or not. With no trip missing
+    between, that is the next served bus's.
     """
+    # the next scheduled arrival at the stop, over every visit in the schedule
+    visits = visits.assign(
+        scheduled_end=visits.groupby(AT_STOP, observed=True, dropna=False)[
+            "schedule_arrival_time"
+        ].shift(-1)
+    )
     measured = visits["served"] & visits["actual_arrival_time"].notna()
-    # a run is a stretch of served visits at one stop with no skip between;
-    # numbering breaks over the whole sorted frame keeps runs apart across
-    # stops as well, since the grouping below includes the stop
-    visits = visits.assign(run=(~measured).cumsum())[measured]
+    # a run is a stretch of served visits at one stop with no skip between. A
+    # trip that did not run does not break it: no bus came, and the gap runs
+    # on to the next bus. Numbering breaks over the whole sorted frame keeps
+    # runs apart across stops as well, since the grouping below includes the
+    # stop
+    breaks = ~measured & ~visits["missing"]
+    visits = visits.assign(run=breaks.cumsum())[measured]
     run = [*AT_STOP, "run"]
 
     # scheduled arrivals are already in scheduled order within a run
     visits = visits.assign(position=visits.groupby(run, dropna=False).cumcount())
-    scheduled = visits[[*run, "position", "schedule_arrival_time"]]
+    scheduled = visits[[*run, "position", "schedule_arrival_time", "scheduled_end"]]
     actual = visits.sort_values([*run, "actual_arrival_time"])[
         [*run, "actual_arrival_time"]
     ]
@@ -144,7 +174,6 @@ def _measured_gaps(visits: pd.DataFrame) -> pd.DataFrame:
 
     by_run = paired.groupby(run, dropna=False)
     paired["end"] = by_run["actual_arrival_time"].shift(-1)
-    paired["scheduled_end"] = by_run["schedule_arrival_time"].shift(-1)
     gaps = paired.loc[paired["end"].notna()]
     return pd.DataFrame(
         {
@@ -158,15 +187,28 @@ def _measured_gaps(visits: pd.DataFrame) -> pd.DataFrame:
     ).astype({column: visits[column].dtype for column in STOP})
 
 
-def _slices(gaps: pd.DataFrame) -> pd.DataFrame:
+def _slices(gaps: pd.DataFrame, gap_day_part: str) -> pd.DataFrame:
     """Each gap cut at day part boundaries, with what a rider waits in each slice.
+
+    With ``gap_day_part="start"``, each gap is one slice, in the day part of
+    its start.
 
     Adds per slice: ``gap`` (the gap's position), ``gap_seconds`` (its whole
     length), ``covered`` and ``waiting`` (seconds, and seconds squared over two),
     and, for measured gaps, ``over_long`` (seconds of the slice inside the gap's
     first ``max(H - S, 0)`` seconds).
     """
-    slices = split_by_day_part(gaps["start"], gaps["end"])
+    if gap_day_part == "start":
+        slices = pd.DataFrame(
+            {
+                "interval": range(len(gaps)),
+                "slice_start": gaps["start"].to_numpy(),
+                "slice_end": gaps["end"].to_numpy(),
+                "time_period": day_part(gaps["start"]),
+            }
+        )
+    else:
+        slices = split_by_day_part(gaps["start"], gaps["end"])
     gap = gaps.iloc[slices["interval"].to_numpy()].reset_index(drop=True)
 
     start, end = gap["start"], gap["end"]

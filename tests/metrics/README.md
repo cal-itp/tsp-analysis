@@ -9,7 +9,7 @@ a few whole performed trips: every stop visit, and the trips' rows.
 Rows are copied verbatim from the converter's ECR output,
 `runbooks/convert_apc.py --route 400` over the whole Sep–Oct 2025 extract, with
 the ECR timepoints file. That output has GTFS scheduled arrival and departure
-times at every stop. Two fixtures are edited, and are marked below.
+times at every stop. Three fixtures are edited, and are marked below.
 
 Every trip is `In service`. Each scenario's trips are on one pattern, and none
 is on the partial service dates at the edges of the extract (8/31, 10/31).
@@ -31,6 +31,7 @@ the stop without opening its doors.
 | `single_gap` | ECR1188 on Sun 9/7: 4007003 (06:00), 4007005 (06:20) | two trips, so each stop and day part holds at most one headway, which has no variance |
 | `late_departure` | ECR1188 on Thu 9/11: 4001041, 4001043, 4001045 | 4001043 was due to leave stop 30 at 09:57 (AM Peak) and left at 10:00:04 (Midday), 184 s late, then served stop 45. Its travel time into 45 counts in Midday, where it ran; by the schedule it would be AM Peak. 4001045 skipped stop 53, away from that segment |
 | `negative_travel_time` | **edited.** `basic`'s rows, with one arrival moved | a travel time below zero is dropped (see below) |
+| `canceled_trip` | **edited.** `basic`'s rows, with 4007021 canceled | a trip that did not run: its scheduled headways count, measured gaps run across it, and it is in no travel time or on-time count (see below) |
 
 In `arrival_not_departure`, deviations at each timepoint, by arrival and by
 departure (seconds, actual less scheduled):
@@ -74,6 +75,14 @@ Everything not listed here is as the converter wrote it.
   300 s. Every one is scheduled between 10:10 and 14:58 (Midday). Use it for
   on-time performance only: 4001063 arrives ahead of 4001061 at three stops.
 
+- **`canceled_trip`.** Trip 4007021 is made a canceled trip as the converter
+  writes one (see `tests/converters/README.md`, "Trips with no record"): in
+  `trips_performed`, `schedule_relationship` `Canceled` and `vehicle_id`
+  `canceled`; each of its 80 stop visits `Missing`, with its actual times
+  cleared. Its scheduled times, sequences and timepoint flags are as recorded.
+  It was converted before cancellations were, so it is `basic`'s trip; a real
+  canceled trip from a re-run conversion can replace it.
+
 - **`negative_travel_time`.** Trip 4007019's `actual_arrival_time` at its
   second timepoint (stop 333505) is moved from 08:20:07 to 08:09:34, 20 s
   before it left its first timepoint. Real ECR data has no negative travel time
@@ -103,6 +112,11 @@ Everything not listed here is as the converter wrote it.
   departure to place it by and is not on the segment; one that served it and
   skipped the second is placed by its departure but yields no travel time.
   The pattern's first timepoint ends no segment, so it has no row.
+- **Stop to stop** (`between="stops"`) treats every pattern stop as a
+  timepoint: a segment runs from one stop to the next, with the same rules.
+  The SamTrans data skips many stops, and a skip at either end leaves a trip's
+  travel time unmeasured (it is never bridged to the stop before), so
+  stop-to-stop segments have far fewer travel times than timepoint ones.
 - **Arrival, not departure.** Headways and on-time performance read
   `actual_arrival_time` against `schedule_arrival_time`. A bus can be held at
   a timepoint, or stand at the end of the line, so its departure says little
@@ -131,6 +145,22 @@ Everything not listed here is as the converter wrote it.
   covered time in the first `max(H − S, 0)` seconds of each gap.
   `n_headways` and `n_scheduled_headways` count gaps with a slice in the day
   part, so a gap crossing a boundary counts in both.
+- **Or a gap goes whole to the day part it opens in** (`gap_day_part="start"`,
+  the subtask's rule). The day part is the clock hour of the gap's first
+  arrival, actual for measured gaps and scheduled for scheduled ones, and the
+  whole gap counts there: Σ H² / (2 Σ H) over the gaps opening in the day
+  part. Each gap is counted once. A gap inside one day part gives the same
+  result under both rules. The subtask placed a gap by the first bus's
+  departure; this keeps arrival, as every headway here does.
+- **A trip that did not run is in the schedule but not on the street.** Its
+  visits are `Missing` (the converter's canceled trips: a scheduled trip the
+  APC has no record of). Its scheduled headways count, so the scheduled wait
+  is the published one. No bus came, so a measured gap runs across it, from
+  the bus before to the bus after, and is held against the scheduled headway
+  after the bus before: a 30-minute gap where 15 was promised has 15 minutes
+  over. Unlike a skip (the bus came and did not stop, so the gap is unknown),
+  it does not break a run. Travel time and on-time performance leave it out:
+  it ran no segment and was due nowhere.
 - **A stop and day part with scheduled headways but none measured still has a
   row**, with `n_headways` 0 and NaN for everything measured.
 - **A report for one day part filters the rows.** Each gap is assigned to the
@@ -162,7 +192,7 @@ from a different time, chosen for what it measures:
 | metric | day part from | split across a boundary | why |
 | --- | --- | --- | --- |
 | travel time | actual departure from the segment's first timepoint | no: the whole travel time goes to one day part | it measures the conditions a run met, which are those of when it really ran; a run is one observation of one bus, so it is not split |
-| expected wait | actual arrivals (scheduled gaps: scheduled arrivals) | yes, by the time each gap covers | it measures riders' time, which passes on the real clock |
+| expected wait | actual arrivals (scheduled gaps: scheduled arrivals) | yes, by the time each gap covers (or, with `gap_day_part="start"`, no: the whole gap goes to the day part it opens in) | it measures riders' time, which passes on the real clock |
 | on-time performance | scheduled arrival at the timepoint | no | a bus is judged in the day part it was due in |
 
 Travel time and expected wait follow what actually ran, because they measure

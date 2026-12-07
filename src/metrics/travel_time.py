@@ -11,9 +11,14 @@ and ``tests/metrics/test_travel_time_variability.py``. In short:
 - its day part is the clock hour of the bus's actual departure from the
   segment's first timepoint, and the whole travel time goes there. A trip that
   skipped that timepoint has no departure, so it is not on the segment
+- with ``between="stops"``, every pattern stop counts as a timepoint, so a
+  segment runs from one stop to the next. The rules above are otherwise the
+  same; a skip at either end leaves the trip's travel time unmeasured
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 import pandas as pd
 
@@ -29,10 +34,13 @@ def calculate_travel_time_variability(
     *,
     upper_percentile: float = 0.8,
     lower_percentile: float = 0.2,
+    between: Literal["timepoints", "stops"] = "timepoints",
 ) -> pd.DataFrame:
     """The p80/p20 ratio of segment travel times, per segment and day part.
 
-    Trips from every service date in ``tables`` are pooled.
+    Trips from every service date in ``tables`` are pooled. Segments run
+    between consecutive timepoints, or with ``between="stops"`` between
+    consecutive pattern stops (every stop treated as a timepoint).
 
     Returns:
         One row per segment and day part some trip departed it in:
@@ -46,8 +54,12 @@ def calculate_travel_time_variability(
         ends no segment and has no row.
     """
     trip = list(TRIP_KEY)
+    if between not in ("timepoints", "stops"):
+        raise ValueError(f'between must be "timepoints" or "stops", not {between!r}')
     visits = stop_visits(tables)
-    timepoints = visits.loc[visits["timepoint"]]
+    # a trip that did not run has no travel time, nor any segment to keep
+    visits = visits.loc[~visits["missing"]]
+    timepoints = visits if between == "stops" else visits.loc[visits["timepoint"]]
 
     # each timepoint's predecessor on its pattern
     order = (

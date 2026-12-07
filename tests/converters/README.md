@@ -60,14 +60,41 @@ Rules these fixtures pin down, from what the full September extract shows:
     midnight on the service date past 24:00, so a 24:15 stop time is 00:15 on
     the next day. A served stop off the pattern keeps the APC's scheduled
     arrival and has no scheduled departure
-  - adds a `Skipped` visit, with no actual times, for each pattern stop between the
-    trip's first and last served stops that has no record
+  - adds a `Skipped` visit, with no actual times, for each pattern stop that
+    has no record: between the trip's first and last served stops, and also
+    before the first and after the last
   - renumbers `trip_stop_sequence` over served and skipped visits together
 
-  Stops before the first or after the last record are not added, since whether
-  the trip ran them is unknown. A served stop that is not in `stop_times` keeps
-  its time order with a null `scheduled_stop_sequence`. In a loop, repeat
-  visits to a stop match its occurrences in order.
+  Stops before the first or after the last record are skipped too. SamTrans
+  does not run partial trips, so a trip first recorded part way along (124 of
+  3,317 `ECR1189` trips start after stop 2) most likely had its APC off at the
+  start, not a bus that joined the route late. This keeps the two TIDES values
+  apart: `Skipped` is a trip that ran with no record at a stop, and `Missing`
+  is a trip with no record at all (see "Trips with no record"). A scheduled
+  trip run by several buses gets its leading stops on the bus that served its
+  first stop and its trailing ones on the bus that served its last; the stops
+  between one bus's last record and the next one's first are not added, since
+  which bus passed them is unknown. A served stop that is not in `stop_times`
+  keeps its time order with a null `scheduled_stop_sequence`. In a loop,
+  repeat visits to a stop match its occurrences in order.
+- **Trips with no record.** About 1 in 20 scheduled ECR trips has no APC record
+  at all on its date: a 30-minute gap in a 15-minute schedule, with no other
+  pattern's trip and no dropped artifact inside it. The converter takes these
+  as not run (there is no GTFS-RT here to say otherwise).
+  `warehouse_gtfs.get_trip_patterns(whole_routes=True)` returns every
+  scheduled trip on the routes and dates of the APC's trips, in the same query
+  and scan as the plain trip-number lookup (a window over the scan, not a
+  second query). `attach_canceled_trips` then adds each trip whose number the
+  APC lacks on its date, if it is scheduled wholly within the APC's earliest
+  and latest actual times (so the partial edge dates do not invent
+  cancellations), as TIDES has it:
+  - `trips_performed`: `schedule_relationship` `Canceled`, `trip_type`
+    `In service`, the GTFS `trip_id_scheduled` and pattern.
+    `trip_id_performed` is the trip number. `vehicle_id` is required, and the
+    spec does not say what a trip that never ran should carry, so it is the
+    placeholder `canceled`
+  - `stop_visits`: one per scheduled stop, `schedule_relationship` `Missing`,
+    GTFS scheduled times, no actual times, `trip_stop_sequence` 1..n
 - **Several vehicles on one trip** (about 1,000 trip/dates). Each vehicle is its
   own performed trip, `<ext_trip_id>-<vehicle_id>`. All of them get the same
   `trip_id_scheduled`.

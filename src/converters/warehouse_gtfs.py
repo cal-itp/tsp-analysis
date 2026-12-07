@@ -13,7 +13,8 @@ its service date:
   ``get_stops``
 
 ``attach_patterns`` and ``attach_pattern_stops`` then fill those into the TIDES
-tables a source converter produced.
+tables a source converter produced, and ``attach_canceled_trips`` adds the
+scheduled trips the source has no record of, as canceled.
 
 Queries run through the BigQuery REST API (``api_method="QUERY"``, no Storage
 API), so tests can record and replay them with pytest-vcr. SQL lives in
@@ -45,6 +46,14 @@ from converters.schema import (
 )
 
 SAMTRANS_SCHEDULE_FEED = "Bay Area 511 SamTrans Schedule"
+
+# a scheduled trip with no record in the source is taken as not run: TIDES
+# trips_performed "Canceled", and a stop visit per scheduled stop, "Missing"
+CANCELED = "Canceled"
+MISSING = "Missing"
+# TIDES requires a vehicle on every performed trip, and a canceled one had
+# none. Any non-null value will do; this one says why
+CANCELED_VEHICLE_ID = "canceled"
 
 # bytes a single query may bill before BigQuery refuses it
 MAX_BYTES_BILLED = 20 * 1024**3
@@ -138,17 +147,22 @@ def get_trip_patterns(
     feed_name: str,
     service_dates: Iterable,
     trip_short_names: Iterable[str],
+    whole_routes: bool = False,
 ) -> pd.DataFrame:
     """Each scheduled trip's GTFS trip id, pattern, route and direction, by trip number.
 
     Args:
         trip_short_names: trip numbers as the source knows them (for the APC,
             ``apc_samtrans.trip_numbers``).
+        whole_routes: also return every other scheduled trip on each route and
+            date one of the trip numbers is on, for
+            :func:`attach_canceled_trips`. Same query, same bytes scanned.
 
     Returns:
-        One row per (service_date, trip_short_name) the schedule has, with
-        ``TRIP_PATTERN_COLUMNS``. A trip number the schedule does not have is
-        absent.
+        One row per scheduled trip, with ``TRIP_PATTERN_COLUMNS``: each
+        (service_date, trip_short_name) the schedule has among the trip
+        numbers, and with ``whole_routes`` the rest of their routes' trips. A
+        trip number the schedule does not have is absent.
     """
     versions = get_feed_versions(client, feed_name=feed_name, service_dates=service_dates)
     patterns = _query(
@@ -157,6 +171,7 @@ def get_trip_patterns(
         service_dates=versions["service_date"],
         feed_keys=versions["feed_key"],
         trip_short_names=trip_short_names,
+        whole_routes=whole_routes,
     )
     # a feed key is only valid on its own dates
     patterns["service_date"] = _as_date(patterns["service_date"])
@@ -299,6 +314,14 @@ def attach_patterns(
         ValueError: if a trip number has more than one scheduled trip on a date.
     """
     patterns = trip_patterns[["service_date", "trip_short_name", "trip_id", "pattern_id"]]
+    # only the trip numbers the source has need be unambiguous: a route's other
+    # trips (get_trip_patterns with whole_routes) are matched to nothing here
+    recorded = pd.MultiIndex.from_arrays(
+        [tables.trips_performed["service_date"], trip_numbers.to_numpy()]
+    )
+    patterns = patterns.loc[
+        pd.MultiIndex.from_frame(patterns[["service_date", "trip_short_name"]]).isin(recorded)
+    ]
     repeated = patterns.duplicated(["service_date", "trip_short_name"], keep=False)
     if repeated.any():
         numbers = sorted(patterns.loc[repeated, "trip_short_name"].unique())
@@ -361,12 +384,19 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
       00:15 the next day. GTFS replaces the source's scheduled arrival there.
       A served stop off the pattern keeps the source's scheduled arrival and
       has no scheduled departure
-    - each scheduled stop strictly between the first and last served stops
-      that has no visit becomes a ``Skipped`` visit with no actual times. Stops before
-      the first or after the last served stop are not added: whether the trip
-      ran them at all is unknown
+    - each scheduled stop with no visit becomes a ``Skipped`` visit with no
+      actual times: the bus passed it, or its APC was not yet (or no longer)
+      counting. That is every stop between the trip's first and last served
+      stops, and every stop before the scheduled trip's first served stop or
+      after its last: SamTrans does not run partial trips, so a trip recorded
+      from part way along most likely had its APC off at the start. A
+      scheduled trip run by several buses gets its leading stops on the bus
+      that served its first stop and its trailing stops on the one that
+      served its last; the stops between one bus's last and the next one's
+      first are not added, since which bus passed them is unknown
     - ``trip_stop_sequence`` is renumbered over served and skipped visits. A
-      skipped stop sits just before the next served stop that is on the pattern
+      skipped stop sits just before the next served stop that is on the
+      pattern, and a trailing one after the trip's last visit
 
     Trips with no pattern, or whose scheduled trip has no stops here, are left
     as they were.
@@ -403,11 +433,25 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
 
     on_pattern = served.loc[served["scheduled_stop_sequence"].notna()]
     span = on_pattern.groupby(key)["scheduled_stop_sequence"].agg(["min", "max"]).reset_index()
+    # the scheduled trip's span over every bus that ran it, and which bus holds
+    # each end: that bus takes the stops beyond it
+    trip = ["service_date", "trip_id_scheduled"]
+    ends = span.merge(trips, on=key)
+    first_bus = ends.sort_values(trip + ["min", "trip_id_performed"]).drop_duplicates(trip)
+    last_bus = ends.sort_values(trip + ["max", "trip_id_performed"]).drop_duplicates(trip, keep="last")
+    span = span.assign(
+        leads=pd.MultiIndex.from_frame(span[key]).isin(pd.MultiIndex.from_frame(first_bus[key])),
+        trails=pd.MultiIndex.from_frame(span[key]).isin(pd.MultiIndex.from_frame(last_bus[key])),
+    )
     matched = pd.MultiIndex.from_frame(on_pattern[key + ["scheduled_stop_sequence"]])
     gaps = plan.merge(span, on=key)
+    sequence = gaps["scheduled_stop_sequence"]
     gaps = gaps.loc[
-        (gaps["scheduled_stop_sequence"] > gaps["min"])
-        & (gaps["scheduled_stop_sequence"] < gaps["max"])
+        (
+            ((sequence > gaps["min"]) & (sequence < gaps["max"]))
+            | ((sequence < gaps["min"]) & gaps["leads"])
+            | ((sequence > gaps["max"]) & gaps["trails"])
+        )
         & ~pd.MultiIndex.from_frame(gaps[key + ["scheduled_stop_sequence"]]).isin(matched)
     ]
 
@@ -423,6 +467,11 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
         direction="forward",
         allow_exact_matches=False,
     )
+    # a trailing stop has no served stop after it: it goes after the trip's
+    # last visit, in scheduled order
+    after_last = served.groupby(key)["rank"].max().add(1).rename("after_last")
+    gaps = gaps.merge(after_last, left_on=key, right_index=True, how="left")
+    gaps["rank"] = gaps["rank"].fillna(gaps["after_last"])
     pattern_of = tables.trips_performed.set_index(key)["pattern_id"]
     skipped = pd.DataFrame(
         {
@@ -453,3 +502,97 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
     ]
     stop_visits = pd.concat(parts, ignore_index=True) if parts else STOP_VISITS.empty()
     return TidesTables(STOP_VISITS.conform(stop_visits), tables.trips_performed)
+
+
+def attach_canceled_trips(
+    tables: TidesTables,
+    trip_patterns: pd.DataFrame,
+    trip_stops: pd.DataFrame,
+    trip_numbers: pd.Series,
+) -> TidesTables:
+    """Add each scheduled trip the source has no record of, as canceled.
+
+    A scheduled trip in ``trip_patterns`` (``get_trip_patterns`` with
+    ``whole_routes``) whose trip number the source never recorded on its
+    service date is taken as not run. It becomes, in TIDES terms:
+
+    - a performed trip with ``schedule_relationship`` "Canceled", ``trip_type``
+      "In service", its GTFS ``trip_id_scheduled`` and pattern, and
+      :data:`CANCELED_VEHICLE_ID` as its (required) vehicle.
+      ``trip_id_performed`` is its trip number, as the APC would have named
+      it, with its GTFS trip id added if two such trips share a number
+    - a stop visit per scheduled stop, ``schedule_relationship`` "Missing", with
+      its GTFS scheduled times and no actual ones. ``trip_stop_sequence``
+      numbers them 1..n in scheduled order
+
+    Only trips scheduled wholly within the time the source covers (from its
+    earliest to its latest actual time) are added, so a trip falling before or
+    after the extract, or in the part of a service date it cuts off, is not
+    taken as canceled. A scheduled trip with no trip number, or no stops in
+    ``trip_stops``, is left out: the source could never have recorded it.
+
+    Args:
+        trip_numbers: each performed trip's trip number, one per row of
+            ``tables.trips_performed`` in order (for the APC,
+            ``apc_samtrans.trip_numbers``).
+    """
+    trips = tables.trips_performed
+    recorded = pd.MultiIndex.from_arrays([trips["service_date"], trip_numbers.to_numpy()])
+    scheduled = trip_patterns.loc[trip_patterns["trip_short_name"].notna()]
+    scheduled = scheduled.loc[
+        ~pd.MultiIndex.from_frame(scheduled[["service_date", "trip_short_name"]]).isin(recorded)
+    ]
+
+    stops = scheduled[["service_date", "trip_id", "trip_short_name", "pattern_id"]].merge(
+        trip_stops, on=["service_date", "trip_id"]
+    )
+    stops = _schedule_times(stops)
+    actual = tables.stop_visits[["actual_arrival_time", "actual_departure_time"]]
+    covered_from, covered_to = actual.min().min(), actual.max().max()
+    span = stops.groupby(["service_date", "trip_id"]).agg(
+        start=("schedule_departure_time", "min"), end=("schedule_arrival_time", "max")
+    )
+    inside = span.loc[(span["start"] >= covered_from) & (span["end"] <= covered_to)].index
+    stops = stops.loc[pd.MultiIndex.from_frame(stops[["service_date", "trip_id"]]).isin(inside)]
+    if stops.empty:
+        return tables
+
+    # trip number as the id, unless two canceled trips on a date share one
+    names = stops[["service_date", "trip_id", "trip_short_name"]].drop_duplicates()
+    shared = names.duplicated(["service_date", "trip_short_name"], keep=False)
+    names["trip_id_performed"] = names["trip_short_name"].where(
+        ~shared, names["trip_short_name"] + "-" + names["trip_id"]
+    )
+    stops = stops.merge(names, on=["service_date", "trip_id", "trip_short_name"])
+    stops = stops.sort_values(["service_date", "trip_id_performed", "scheduled_stop_sequence"])
+
+    canceled_trips = (
+        stops[["service_date", "trip_id_performed", "trip_id", "pattern_id"]]
+        .drop_duplicates(["service_date", "trip_id_performed"])
+        .rename(columns={"trip_id": "trip_id_scheduled"})
+        .assign(
+            vehicle_id=CANCELED_VEHICLE_ID,
+            trip_type=IN_SERVICE,
+            schedule_relationship=CANCELED,
+        )
+    )
+    canceled_visits = stops.assign(
+        trip_stop_sequence=stops.groupby(list(TRIP_KEY)).cumcount() + 1,
+        timepoint=None,
+        actual_arrival_time=pd.NaT,
+        actual_departure_time=pd.NaT,
+        schedule_relationship=MISSING,
+    )
+
+    trips_performed = pd.concat(
+        [trips, TRIPS_PERFORMED.conform(canceled_trips.reindex(columns=trips.columns))],
+        ignore_index=True,
+    )
+    stop_visits = pd.concat(
+        [
+            tables.stop_visits,
+            STOP_VISITS.conform(canceled_visits.reindex(columns=tables.stop_visits.columns)),
+        ],
+        ignore_index=True,
+    )
+    return TidesTables(STOP_VISITS.conform(stop_visits), TRIPS_PERFORMED.conform(trips_performed))

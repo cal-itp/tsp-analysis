@@ -7,7 +7,10 @@ are cut at clock midnight and trips continue across them. Then it:
    and only the service dates in ``--dates``, if given. Both apply before any
    warehouse query, so the queries cover only the trips kept
 2. looks up each trip's pattern and scheduled stops in the Cal-ITP warehouse,
-   adding skipped visits for stops the bus passed
+   adding skipped visits for stops the bus passed, and adds every other trip
+   scheduled on the same routes and dates, within the time the extract covers,
+   as canceled (TIDES trips_performed "Canceled", stop visits "Missing"): a
+   trip with no APC record is taken as not run
 3. marks timepoints, if ``--timepoints`` is given
 4. writes ``stop_visits.parquet`` and ``trips_performed.parquet`` (TIDES), plus
    ``shapes.parquet`` and ``stops.parquet`` (GeoParquet) for maps and
@@ -101,11 +104,16 @@ def report_dropped(dropped: pd.DataFrame, limit: int = 20) -> None:
 def summarise(tables, shapes, stops) -> None:
     trips = tables.trips_performed
     visits = tables.stop_visits
-    in_service = trips["trip_type"] == IN_SERVICE
+    canceled = trips["schedule_relationship"] == warehouse_gtfs.CANCELED
+    in_service = (trips["trip_type"] == IN_SERVICE) & ~canceled
     matched = trips.loc[in_service, "pattern_id"].notna()
     print(f"service dates: {trips['service_date'].min()} to {trips['service_date'].max()}")
-    print(f"performed trips: {len(trips):,} ({in_service.sum():,} in service, {(~in_service).sum():,} deadhead)")
+    print(f"performed trips: {len(trips):,} ({in_service.sum():,} in service, "
+          f"{(~in_service & ~canceled).sum():,} deadhead)")
     print(f"in-service trips matched to a GTFS pattern: {matched.mean():.1%} ({matched.sum():,} of {len(matched):,})")
+    scheduled = matched.sum() + canceled.sum()
+    print(f"scheduled trips with no APC record, added as canceled: {canceled.sum():,} "
+          f"of {scheduled:,} ({canceled.sum() / scheduled if scheduled else 0:.1%})")
     print(f"stop visits: {len(visits):,}")
     print(visits["schedule_relationship"].value_counts().to_string())
     # a served stop on a matched trip that its GTFS stop_times does not list:
@@ -173,16 +181,19 @@ def main(argv: list[str] | None = None) -> None:
     lookup = dict(client=client, feed_name=args.gtfs_feed, service_dates=service_dates)
 
     print("querying the warehouse for patterns and scheduled stops")
-    tables = warehouse_gtfs.attach_patterns(
-        tables,
-        warehouse_gtfs.get_trip_patterns(**lookup, trip_short_names=in_service),
-        trip_numbers,
+    # every trip on the APC trips' routes, so the ones it has no record of can
+    # be added as canceled
+    trip_patterns = warehouse_gtfs.get_trip_patterns(
+        **lookup, trip_short_names=in_service, whole_routes=True
     )
-    # GTFS trip ids, now that the trips are matched to the schedule
-    trip_ids = tables.trips_performed["trip_id_scheduled"].dropna().unique()
-    tables = warehouse_gtfs.attach_pattern_stops(
-        tables, warehouse_gtfs.get_trip_stops(**lookup, trip_ids=trip_ids)
+    tables = warehouse_gtfs.attach_patterns(tables, trip_patterns, trip_numbers)
+    # stops for every scheduled trip on the routes: the recorded ones and the
+    # canceled ones alike, in the one query
+    trip_stops = warehouse_gtfs.get_trip_stops(
+        **lookup, trip_ids=trip_patterns["trip_id"].dropna().unique()
     )
+    tables = warehouse_gtfs.attach_pattern_stops(tables, trip_stops)
+    tables = warehouse_gtfs.attach_canceled_trips(tables, trip_patterns, trip_stops, trip_numbers)
     if args.timepoints:
         tables = attach_timepoints(tables, read_timepoints(args.timepoints))
 

@@ -17,7 +17,7 @@ from __future__ import annotations
 import functools
 import warnings
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import geopandas as gpd
 import pandas as pd
@@ -81,20 +81,24 @@ def pattern_stops(visits: pd.DataFrame, stops: gpd.GeoDataFrame) -> gpd.GeoDataF
     return located.sort_values(["pattern_id", "scheduled_stop_sequence"], ignore_index=True)
 
 
-def timepoint_segments(
-    shapes: gpd.GeoDataFrame, points: gpd.GeoDataFrame
+def line_segments(
+    shapes: gpd.GeoDataFrame,
+    points: gpd.GeoDataFrame,
+    between: Literal["timepoints", "stops"] = "timepoints",
 ) -> gpd.GeoDataFrame:
     """The stretch of each pattern's line between consecutive timepoints.
 
     ``points`` is :func:`pattern_stops`. Each segment is keyed by the timepoint
     it ends at, as travel time variability reports it. The pattern's first
-    timepoint ends no segment.
+    timepoint ends no segment. With ``between="stops"``, every stop is taken
+    as a timepoint, matching the metric's stop-to-stop segments.
 
     Stops are projected onto the line in order, each no earlier along it than
     the one before, so a line that passes near a stop twice (a terminal loop)
     does not send a segment back over the whole route.
     """
-    timepoints = points.loc[points["timepoint"]].to_crs(PROJECTED_CRS)
+    chosen = points if between == "stops" else points.loc[points["timepoint"]]
+    timepoints = chosen.to_crs(PROJECTED_CRS)
     lines = shapes.to_crs(PROJECTED_CRS).set_index("pattern_id")["geometry"]
     rows = []
     for pattern, on_pattern in timepoints.groupby("pattern_id", sort=True):
