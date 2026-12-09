@@ -249,7 +249,7 @@ because it measures the bus against the plan. So the same stop and day part in
 two tables need not describe the same buses.
 A table joining the metrics by day part mixes these clocks.
 
-The tests are `test_travel_time_variability.py`, `test_expected_wait.py` and
+The tests are `test_travel_time_metrics.py`, `test_expected_wait.py` and
 `test_on_time_performance.py`, ported from the subtask's, plus
 `test_corridor_speed.py` and `test_speed_errors.py`. Each metric takes the
 `TidesTables` pair; `conftest.py` loads a scenario as one.

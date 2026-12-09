@@ -3,7 +3,7 @@
 Each metric takes the ``TidesTables`` pair a converter produces and returns
 its table(s), by stop on a pattern and day part:
 
-- ``calculate_travel_time_variability``: the p80/p20 ratio of segment travel
+- ``calculate_speed_metrics``: the p80/p20 ratio of segment travel
   times between timepoints, with p50 travel time and p50/p20 speed
 - ``calculate_corridor_speed``: the same, end to end over each pattern, by
   day part or hour
@@ -30,7 +30,7 @@ from metrics.on_time_performance import (
 from metrics.travel_time import (
     MAX_SPEED_MPH,
     calculate_corridor_speed,
-    calculate_travel_time_variability,
+    calculate_speed_metrics,
     count_speed_errors,
 )
 
@@ -44,6 +44,6 @@ __all__ = [
     "calculate_corridor_speed",
     "calculate_expected_wait",
     "calculate_on_time_performance",
-    "calculate_travel_time_variability",
+    "calculate_speed_metrics",
     "count_speed_errors",
 ]

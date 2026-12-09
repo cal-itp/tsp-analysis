@@ -1,7 +1,7 @@
 """Travel time and speed: per segment by day part, and corridor-wide.
 
 The rules, and the fixtures that pin them, are in ``tests/metrics/README.md``,
-``tests/metrics/test_travel_time_variability.py``,
+``tests/metrics/test_travel_time_metrics.py``,
 ``tests/metrics/test_corridor_speed.py`` and
 ``tests/metrics/test_speed_errors.py``. In short:
 
@@ -234,7 +234,7 @@ def _segment_runs(
     return _runs(tables, ends, _segment_pairs(ends), max_speed_mph=max_speed_mph)
 
 
-def calculate_travel_time_variability(
+def calculate_speed_metrics(
     tables: TidesTables,
     *,
     upper_percentile: float = 0.8,
@@ -292,14 +292,14 @@ def calculate_corridor_speed(
     first: its day part, or with ``group_by="hour"`` its clock hour (0-23).
     Skips in between are ignored; a stop served off the pattern in between
     leaves the run out. Speeds, errors and percentiles are as in
-    :func:`calculate_travel_time_variability`.
+    :func:`calculate_speed_metrics`.
 
     Returns:
         One row per pattern and group in which some trip left the first
         timepoint: ``pattern_id``, ``start_scheduled_stop_sequence``,
         ``start_stop_id``, ``end_scheduled_stop_sequence``, ``end_stop_id``,
         ``time_period`` (ordered categorical) or ``departure_hour`` (int),
-        then the columns of :func:`calculate_travel_time_variability` from
+        then the columns of :func:`calculate_speed_metrics` from
         ``travel_time_variability`` on.
     """
     if group_by not in ("time_period", "hour"):
@@ -362,7 +362,7 @@ def count_speed_errors(
 ) -> pd.DataFrame:
     """How many of each trip's segment speeds were over ``max_speed_mph``.
 
-    Segments are :func:`calculate_travel_time_variability`'s, and a speed is
+    Segments are :func:`calculate_speed_metrics`'s, and a speed is
     checked where that function checks one.
 
     Returns:

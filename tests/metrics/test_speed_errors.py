@@ -2,7 +2,7 @@
 
 A speed over ``max_speed_mph`` (60 by default) is treated as an error, and the
 segment's travel time and speed are dropped from the variability table (see
-``test_travel_time_variability.py``, ``TestErrorSpeed``). This table is what
+``test_travel_time_metrics.py``, ``TestErrorSpeed``). This table is what
 the notebook reports to show how much was dropped, and where.
 
 The rules, restated here so a change to them has to be made in two places:
@@ -164,11 +164,11 @@ class TestStopToStop:
     def test_matches_the_variability_tables_segments(self):
         """Every checked speed is one of the variability table's travel
         times, and every travel time there was checked."""
-        from metrics import calculate_travel_time_variability
+        from metrics import calculate_speed_metrics
 
         tables = with_distance(load("basic"))
         for between in ["timepoints", "stops"]:
             errors = run(tables, between=between)
-            table = calculate_travel_time_variability(tables, between=between)
+            table = calculate_speed_metrics(tables, between=between)
             assert errors["n_speeds"].sum() == table["n_travel_times"].sum()
 

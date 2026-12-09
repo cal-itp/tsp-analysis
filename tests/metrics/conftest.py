@@ -91,9 +91,9 @@ def tables(scenario: str) -> TidesTables:
 
 @pytest.fixture
 def travel_time_variability(tables: TidesTables) -> pd.DataFrame:
-    from metrics import calculate_travel_time_variability
+    from metrics import calculate_speed_metrics
 
-    return calculate_travel_time_variability(tables)
+    return calculate_speed_metrics(tables)
 
 
 @pytest.fixture

@@ -116,9 +116,9 @@ EXPECTED_COLUMNS = [
 
 
 def run(tables: TidesTables, **kwargs) -> pd.DataFrame:
-    from metrics import calculate_travel_time_variability
+    from metrics import calculate_speed_metrics
 
-    return calculate_travel_time_variability(tables, **kwargs)
+    return calculate_speed_metrics(tables, **kwargs)
 
 
 def at(frame: pd.DataFrame, sequence: int, period: str) -> pd.Series:
