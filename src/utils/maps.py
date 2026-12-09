@@ -27,8 +27,8 @@ import shapely.ops
 if TYPE_CHECKING:
     import folium
 
-# metres, for projecting stops onto a line: California Albers
-PROJECTED_CRS = "EPSG:3310"
+from utils.geometry import PROJECTED_CRS, places_along
+
 MAP_CRS = "EPSG:4326"
 
 # a pattern's line under its metric, and a metric resting on too few
@@ -105,11 +105,11 @@ def line_segments(
         if pattern not in lines.index:
             continue
         line = lines[pattern]
-        travelled = 0.0
+        ordered = on_pattern.sort_values("scheduled_stop_sequence")
         previous = None
-        for timepoint in on_pattern.sort_values("scheduled_stop_sequence").itertuples():
-            ahead = shapely.ops.substring(line, travelled, line.length)
-            distance = travelled + ahead.project(timepoint.geometry)
+        for timepoint, distance in zip(
+            ordered.itertuples(), places_along(line, ordered.geometry)
+        ):
             if previous is not None:
                 rows.append(
                     {
@@ -119,7 +119,7 @@ def line_segments(
                         "geometry": shapely.ops.substring(line, previous, distance),
                     }
                 )
-            previous = travelled = distance
+            previous = distance
     segments = gpd.GeoDataFrame(
         rows,
         columns=["pattern_id", "scheduled_stop_sequence", "stop_id", "geometry"],

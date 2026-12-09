@@ -9,12 +9,14 @@ its service date:
 - its GTFS trip id and pattern (the GTFS shape), by trip number, via
   ``get_trip_patterns``
 - the stops it is scheduled to serve, in order, via ``get_trip_stops``
-- pattern geometry and stop locations for maps, via ``get_shapes`` and
-  ``get_stops``
+- pattern geometry and stop locations, via ``get_shapes`` and ``get_stops``,
+  for maps and for ``attach_distances``
 
 ``attach_patterns`` and ``attach_pattern_stops`` then fill those into the TIDES
 tables a source converter produced, and ``attach_canceled_trips`` adds the
 scheduled trips the source has no record of, as canceled.
+``attach_distances`` fills each served visit's distance along the shape from
+the previous stop served.
 
 Queries run through the BigQuery REST API (``api_method="QUERY"``, no Storage
 API), so tests can record and replay them with pytest-vcr. SQL lives in
@@ -44,6 +46,7 @@ from converters.schema import (
     TRIPS_PERFORMED,
     TidesTables,
 )
+from utils.geometry import PROJECTED_CRS, places_along
 
 SAMTRANS_SCHEDULE_FEED = "Bay Area 511 SamTrans Schedule"
 
@@ -596,3 +599,90 @@ def attach_canceled_trips(
         ignore_index=True,
     )
     return TidesTables(STOP_VISITS.conform(stop_visits), TRIPS_PERFORMED.conform(trips_performed))
+
+
+def attach_distances(
+    tables: TidesTables,
+    trip_patterns: pd.DataFrame,
+    shapes: gpd.GeoDataFrame,
+    stops: gpd.GeoDataFrame,
+) -> TidesTables:
+    """Fill ``stop_visits.distance``: metres along the shape from the previous served stop.
+
+    Each pattern stop is placed on the shape of its pattern in the trip's feed
+    version (``trip_patterns.feed_key``), forward-only in
+    ``scheduled_stop_sequence`` order, so a loop does not double back (see
+    :func:`utils.geometry.places_along`). A served visit's distance is the gap
+    between its stop's place and the previous served visit's, in whole metres:
+    places are rounded before they are subtracted, so a trip's distances over
+    any stretch sum to its length to the metre. The distance is along the line
+    between the stops' warehouse locations, not between where the bus was
+    recorded: on ECR the two agree to a fraction of a percent per timepoint
+    segment (see ``tests/converters/README.md``, "Distance").
+
+    Null distance: a trip's first served visit, ``Skipped`` and ``Missing``
+    visits (the next served visit measures across them), trips with no
+    pattern or shape, and both gaps touching a served stop off the pattern or
+    a stop with no location.
+
+    Args:
+        trip_patterns: :func:`get_trip_patterns`, for each trip's feed version.
+        shapes: :func:`get_shapes`.
+        stops: :func:`get_stops`.
+    """
+    key = list(TRIP_KEY)
+    visits = tables.stop_visits
+    feeds = (
+        tables.trips_performed[key + ["trip_id_scheduled"]]
+        .merge(
+            trip_patterns[["service_date", "trip_id", "feed_key"]].drop_duplicates(
+                ["service_date", "trip_id"]
+            ),
+            left_on=["service_date", "trip_id_scheduled"],
+            right_on=["service_date", "trip_id"],
+        )[key + ["feed_key"]]
+    )
+    placed = visits.reset_index().merge(feeds, on=key, how="left")
+
+    lines = shapes.to_crs(PROJECTED_CRS).drop_duplicates(["pattern_id", "feed_key"])
+    lines = lines.set_index(["pattern_id", "feed_key"]).geometry
+    points = stops.to_crs(PROJECTED_CRS).drop_duplicates("stop_id").set_index("stop_id").geometry
+
+    # every stop of each pattern and feed version, in pattern order, placed once
+    pattern_stops = (
+        placed.dropna(subset=["pattern_id", "feed_key", "scheduled_stop_sequence"])
+        .drop_duplicates(["pattern_id", "feed_key", "scheduled_stop_sequence"])
+        .sort_values(["pattern_id", "feed_key", "scheduled_stop_sequence"])
+    )
+    places = []
+    for (pattern_id, feed_key), on_pattern in pattern_stops.groupby(
+        ["pattern_id", "feed_key"], sort=False
+    ):
+        if (pattern_id, feed_key) not in lines.index:
+            continue
+        located = [points.get(stop_id) for stop_id in on_pattern["stop_id"]]
+        places.append(
+            on_pattern[["pattern_id", "feed_key", "scheduled_stop_sequence"]].assign(
+                place=places_along(lines[(pattern_id, feed_key)], located)
+            )
+        )
+    columns = ["pattern_id", "feed_key", "scheduled_stop_sequence", "place"]
+    places = pd.concat(places) if places else pd.DataFrame(columns=columns)
+    placed = placed.merge(
+        places.astype({"place": float}),
+        on=["pattern_id", "feed_key", "scheduled_stop_sequence"],
+        how="left",
+    )
+
+    # a served visit off the pattern, or at a stop with no place, has none,
+    # and so the gap after it is null too
+    served = placed.loc[placed["schedule_relationship"] == "Scheduled"].sort_values(
+        key + ["trip_stop_sequence"]
+    )
+    place = served["place"].round()
+    gap = place - place.groupby([served[k] for k in key]).shift()
+
+    distance = pd.Series(np.nan, index=visits.index)
+    distance.loc[served["index"].to_numpy()] = gap.to_numpy()
+    stop_visits = visits.assign(distance=distance.round().astype("Int64"))
+    return TidesTables(STOP_VISITS.conform(stop_visits), tables.trips_performed)

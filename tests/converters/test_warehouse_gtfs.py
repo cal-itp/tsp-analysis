@@ -19,6 +19,7 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 import pytest
+import shapely
 
 from converters import apc_samtrans
 from converters.schema import (
@@ -427,7 +428,11 @@ class TestAttachPatternStopsToRecordedTrips:
 # stops over 10 service dates and several routes, including stops either side
 # of midnight (overnight.csv's 23:58 and 24:04) and a trip split across the
 # monthly files. Each fixture alone has only 0 to 3 timed stops
-SCHEDULE_SAMPLE = sorted(path.name for path in APC_FIXTURES.glob("*.csv"))
+# full_trip.csv is left out: adding it would change this test's SQL, and its
+# cassette with it, for one more timed stop or two
+SCHEDULE_SAMPLE = sorted(
+    path.name for path in APC_FIXTURES.glob("*.csv") if path.name != "full_trip.csv"
+)
 
 
 class TestGtfsScheduleAgreesWithApc:
@@ -942,3 +947,396 @@ class TestAttachCanceledTrips:
         added = self.add(tables, patterns, stops)
         for before, after in zip(tables, added):
             pd.testing.assert_frame_equal(after, before)
+
+
+# --- observed distance along the shape ---------------------------------------
+
+# hand-drawn geometry is in California Albers metres, as attach_distances
+# measures; the warehouse hands it over in WGS84
+METRES = "EPSG:3310"
+
+STRAIGHT = shapely.LineString([(0, 0), (1000, 0)])
+STOP_XY = {"s1": (0, 0), "s2": (300, 0), "s3": (500, 0), "s4": (1000, 0)}
+
+
+def distance_case(
+    visits: list,
+    *,
+    lines: dict | None = None,
+    stop_xy: dict | None = None,
+    feeds: dict | None = None,
+    patterns: dict | None = None,
+):
+    """attach_distances' inputs for a few hand-placed visits.
+
+    A visit is ``(trip, stop, scheduled_stop_sequence, relationship)``, in trip
+    order; served visits depart a minute apart. ``stop_xy`` places each stop,
+    in metres (default ``STOP_XY``); a stop it leaves out has no location.
+    ``lines`` maps (pattern, feed) to its line (default: pattern P on feed f1,
+    ``STRAIGHT``), ``feeds`` a trip to its feed version (default f1), and
+    ``patterns`` a trip to its pattern (default P; None for a trip the
+    warehouse could not match).
+    """
+    lines = lines or {("P", "f1"): STRAIGHT}
+    stop_xy = STOP_XY if stop_xy is None else stop_xy
+    feeds = feeds or {}
+    patterns = patterns or {}
+    trip_ids = list(dict.fromkeys(visit[0] for visit in visits))
+    pattern_of = {trip_id: patterns.get(trip_id, "P") for trip_id in trip_ids}
+
+    start = pd.Timestamp("2025-09-02 08:00")
+    rows = []
+    for order, (trip_id, stop_id, sequence, relationship) in enumerate(visits):
+        served = relationship == "Scheduled"
+        departure = start + pd.Timedelta(minutes=order) if served else pd.NaT
+        rows.append(
+            {
+                "service_date": SAMPLE_DATE,
+                "trip_id_performed": trip_id,
+                "pattern_id": pattern_of[trip_id],
+                "stop_id": stop_id,
+                "scheduled_stop_sequence": sequence,
+                "actual_arrival_time": departure - pd.Timedelta(seconds=20)
+                if served
+                else pd.NaT,
+                "actual_departure_time": departure,
+                "schedule_relationship": relationship,
+            }
+        )
+    stop_visits = pd.DataFrame(rows, columns=list(STOP_VISITS.columns))
+    stop_visits["trip_stop_sequence"] = stop_visits.groupby("trip_id_performed").cumcount() + 1
+
+    trips_performed = pd.DataFrame(
+        [
+            {
+                "service_date": SAMPLE_DATE,
+                "trip_id_performed": trip_id,
+                "vehicle_id": "v1",
+                "trip_id_scheduled": f"gtfs-{trip_id}" if pattern_of[trip_id] else None,
+                "pattern_id": pattern_of[trip_id],
+                "trip_type": IN_SERVICE,
+                "schedule_relationship": "Scheduled",
+            }
+            for trip_id in trip_ids
+        ],
+        columns=list(TRIPS_PERFORMED.columns),
+    )
+    tables = TidesTables(
+        STOP_VISITS.conform(stop_visits), TRIPS_PERFORMED.conform(trips_performed)
+    )
+
+    trip_patterns = pd.DataFrame(
+        [
+            {
+                "service_date": SAMPLE_DATE,
+                "trip_short_name": trip_id,
+                "trip_id": f"gtfs-{trip_id}",
+                "pattern_id": pattern_of[trip_id],
+                "route_id": "400",
+                "direction_id": 0,
+                "feed_key": feeds.get(trip_id, "f1"),
+            }
+            for trip_id in trip_ids
+            if pattern_of[trip_id]
+        ],
+        columns=TRIP_PATTERN_COLUMNS,
+    ).astype(
+        {
+            "service_date": DATE_DTYPE,
+            "trip_short_name": "string",
+            "trip_id": "string",
+            "pattern_id": "string",
+            "route_id": "string",
+            "direction_id": "Int64",
+            "feed_key": "string",
+        }
+    )
+
+    shapes = gpd.GeoDataFrame(
+        {
+            "pattern_id": pd.array([pattern for pattern, _ in lines], dtype="string"),
+            "feed_key": pd.array([feed for _, feed in lines], dtype="string"),
+        },
+        geometry=list(lines.values()),
+        crs=METRES,
+    ).to_crs(4326)
+    stop_points = gpd.GeoSeries(
+        [shapely.Point(xy) for xy in stop_xy.values()], crs=METRES
+    ).to_crs(4326)
+    stops = gpd.GeoDataFrame(
+        {
+            "stop_id": pd.array(list(stop_xy), dtype="string"),
+            "stop_name": list(stop_xy),
+            "stop_lat": stop_points.y.to_numpy(),
+            "stop_lon": stop_points.x.to_numpy(),
+            "feed_key": pd.array(["f1"] * len(stop_xy), dtype="string"),
+        },
+        geometry=stop_points.to_numpy(),
+        crs=4326,
+    )
+    return tables, trip_patterns, shapes, stops
+
+
+def attach_distances(*args, **kwargs) -> TidesTables:
+    """Imported when first run, so the rest of this file runs without it."""
+    from converters.warehouse_gtfs import attach_distances
+
+    return attach_distances(*args, **kwargs)
+
+
+def distances(tables: TidesTables, trip_id: str) -> list:
+    """A trip's ``distance`` in trip order, None where null."""
+    values = run(tables, trip_id)["distance"]
+    return [None if pd.isna(value) else int(value) for value in values]
+
+
+def served(trip_id, stop_id, sequence):
+    return (trip_id, stop_id, sequence, "Scheduled")
+
+
+def skipped(trip_id, stop_id, sequence):
+    return (trip_id, stop_id, sequence, "Skipped")
+
+
+# every stop of STRAIGHT served
+ALONG_THE_LINE = [
+    served("t1", "s1", 1),
+    served("t1", "s2", 2),
+    served("t1", "s3", 3),
+    served("t1", "s4", 4),
+]
+
+
+class TestAttachDistances:
+    """TIDES ``stop_visits.distance``: the distance, in metres, from the
+    previous stop the bus served, measured **along the pattern's shape**
+    between the two stops' locations.
+
+    Each served visit's stop is placed on the shape of the trip's pattern and
+    feed version, forward-only in trip order (as ``utils.maps.line_segments``
+    does), and the distance is the gap from the previous served stop's place.
+    Straight lines between stops would cut every curve: on real ECR they come
+    out 6-7% short of the shape even through every stop.
+
+    The bus's own recorded position (``veh_lat``/``veh_long``) is not used. On
+    Sep-Oct ECR it moves a timepoint segment's distance by a median 0.18% and
+    its p50 and p20 speeds by under 1.1%; on 500 m stop-to-stop segments it
+    adds a few percent of GPS scatter (the bus sits a median 6.5 m along the
+    line from its pole) and flags no other speed over 60 mph. It is not worth
+    the rules a noisy position needs.
+    """
+
+    def test_the_gap_along_the_line_from_the_previous_stop(self):
+        result = attach_distances(*distance_case(ALONG_THE_LINE))
+        validate_tables(result)
+        assert distances(result, "t1") == [None, 300, 200, 500]
+
+    def test_along_the_shape_not_in_a_straight_line(self):
+        """The line goes 300 m east, 400 m north, 300 m east. s1 to s2, the
+        line's two ends, are 721 m apart as the crow flies, 1000 m along it."""
+        bend = shapely.LineString([(0, 0), (300, 0), (300, 400), (600, 400)])
+        case = distance_case(
+            [served("t1", "s1", 1), served("t1", "s2", 2)],
+            lines={("P", "f1"): bend},
+            stop_xy={"s1": (0, 0), "s2": (600, 400)},
+        )
+        assert distances(attach_distances(*case), "t1") == [None, 1000]
+
+    def test_a_stop_beside_the_line_is_placed_where_it_is_nearest(self):
+        """A stop pole 12 m off the line counts from its nearest point on it."""
+        case = distance_case(
+            [served("t1", "s1", 1), served("t1", "s2", 2)],
+            stop_xy={"s1": (0, -12), "s2": (300, 12)},
+        )
+        assert distances(attach_distances(*case), "t1") == [None, 300]
+
+    def test_the_first_served_stop_has_none(self):
+        """There is no stop before it to measure from."""
+        assert distances(attach_distances(*distance_case(ALONG_THE_LINE)), "t1")[0] is None
+
+    def test_a_skipped_stop_has_none_and_the_next_measures_across_it(self):
+        case = distance_case(
+            [
+                served("t1", "s1", 1),
+                skipped("t1", "s2", 2),
+                served("t1", "s3", 3),
+                served("t1", "s4", 4),
+            ]
+        )
+        assert distances(attach_distances(*case), "t1") == [None, None, 500, 500]
+
+    def test_skips_before_the_first_record_change_nothing(self):
+        case = distance_case(
+            [
+                skipped("t1", "s1", 1),
+                served("t1", "s2", 2),
+                served("t1", "s3", 3),
+                skipped("t1", "s4", 4),
+            ]
+        )
+        assert distances(attach_distances(*case), "t1") == [None, None, 200, None]
+
+    def test_missing_visits_have_none(self):
+        """A canceled trip: every visit Missing."""
+        case = distance_case(
+            [("t1", stop, sequence, "Missing")
+             for sequence, stop in enumerate(STOP_XY, start=1)]
+        )
+        assert distances(attach_distances(*case), "t1") == [None] * 4
+
+    def test_a_line_passing_a_stop_twice_does_not_double_back(self):
+        """The line runs 1000 m east, 10 m north, and 900 m back west. s3, at
+        x = 150 on the way back, is also 10 m from the way out, ahead of s1.
+
+        Along the line from s2 (800 m) to s3: 200 m out, 10 m up, 850 m back.
+        """
+        loop = shapely.LineString([(0, 0), (1000, 0), (1000, 10), (100, 10)])
+        case = distance_case(
+            [served("t1", "s1", 1), served("t1", "s2", 2), served("t1", "s3", 3)],
+            lines={("P", "f1"): loop},
+            stop_xy={"s1": (0, 0), "s2": (800, 0), "s3": (150, 10)},
+        )
+        assert distances(attach_distances(*case), "t1") == [None, 800, 1060]
+
+    def test_two_stops_at_one_place_are_zero_apart(self):
+        """Two bays of one transit center, both at 300 m along the line."""
+        case = distance_case(
+            [served("t1", "s1", 1), served("t1", "s2", 2), served("t1", "s2b", 3)],
+            stop_xy={**STOP_XY, "s2b": (300, 8)},
+        )
+        assert distances(attach_distances(*case), "t1") == [None, 300, 0]
+
+    def test_a_stop_off_the_pattern_voids_both_gaps_it_ends(self):
+        """The bus left its route to serve x, a stop not on the pattern. No
+        distance along the shape describes that detour, nor the way back."""
+        case = distance_case(
+            [
+                served("t1", "s1", 1),
+                served("t1", "x", None),
+                served("t1", "s3", 3),
+                served("t1", "s4", 4),
+            ],
+            stop_xy={**STOP_XY, "x": (400, 60)},
+        )
+        assert distances(attach_distances(*case), "t1") == [None, None, None, 500]
+
+    def test_a_stop_with_no_location_voids_both_gaps_it_ends(self):
+        """The warehouse has no location for s2: s1 -> s2 and s2 -> s3 cannot
+        be measured. s3 -> s4 can."""
+        case = distance_case(
+            ALONG_THE_LINE,
+            stop_xy={stop: xy for stop, xy in STOP_XY.items() if stop != "s2"},
+        )
+        assert distances(attach_distances(*case), "t1") == [None, None, None, 500]
+
+    def test_a_trip_with_no_pattern_has_none(self):
+        case = distance_case(
+            [served("t1", "s1", None), served("t1", "s2", None)],
+            patterns={"t1": None},
+        )
+        assert distances(attach_distances(*case), "t1") == [None, None]
+
+    def test_each_bus_on_a_trip_starts_afresh(self):
+        """One scheduled trip run by two buses: each is its own performed trip,
+        and neither measures from the other's last stop."""
+        case = distance_case(
+            [
+                served("t1-a", "s1", 1),
+                served("t1-a", "s2", 2),
+                served("t1-b", "s3", 3),
+                served("t1-b", "s4", 4),
+            ]
+        )
+        result = attach_distances(*case)
+        assert distances(result, "t1-a") == [None, 300]
+        assert distances(result, "t1-b") == [None, 500]
+
+    def test_each_trip_uses_its_own_feed_versions_shape(self):
+        """Pattern P's shape changed between feed versions: on f2 it jogs 200 m
+        north between 300 and 500 m. s2 -> s3 is 200 m on f1, 600 m on f2."""
+        jog = shapely.LineString(
+            [(0, 0), (300, 0), (300, 200), (500, 200), (500, 0), (1000, 0)]
+        )
+        case = distance_case(
+            [
+                *ALONG_THE_LINE,
+                served("t2", "s1", 1),
+                served("t2", "s2", 2),
+                served("t2", "s3", 3),
+                served("t2", "s4", 4),
+            ],
+            lines={("P", "f1"): STRAIGHT, ("P", "f2"): jog},
+            feeds={"t2": "f2"},
+        )
+        result = attach_distances(*case)
+        assert distances(result, "t1") == [None, 300, 200, 500]
+        assert distances(result, "t2") == [None, 300, 600, 500]
+
+    def test_is_whole_metres_at_the_tides_dtype(self):
+        case = distance_case(
+            [served("t1", "s1", 1), served("t1", "s2", 2)],
+            stop_xy={"s1": (0, 0), "s2": (300.4, 0)},
+        )
+        result = attach_distances(*case)
+        validate_tables(result)
+        assert result.stop_visits["distance"].dtype == pd.Int64Dtype()
+        assert distances(result, "t1") == [None, 300]
+
+    def test_changes_nothing_else(self):
+        case = distance_case(ALONG_THE_LINE)
+        result = attach_distances(*case)
+        pd.testing.assert_frame_equal(
+            result.stop_visits.drop(columns="distance"), case[0].stop_visits
+        )
+        pd.testing.assert_frame_equal(result.trips_performed, case[0].trips_performed)
+
+
+# full_trip.csv: every record of trip 4001004 on 9/2, bus 458, Palo Alto Transit
+# Center (04:36) to Daly City BART (06:02) on pattern ECR1189, 44 km. It served
+# the pattern's first and last stops, and 26 between
+FULL_TRIP = "4001004"
+
+
+class TestDistanceMatchesShapeLength:
+    """A whole trip's distances add up to the warehouse shape it ran.
+
+    The trip served both ends of its pattern, so the gaps between its served
+    stops, measured along the shape, cover the shape from its first stop to its
+    last: on ECR1189, the whole line (the stops sit at its ends). 0.1% is
+    a tolerance only a wrong shape, wrong units, a doubled-back loop or a lost
+    stretch breaks.
+    """
+
+    @pytest.mark.vcr
+    def test_a_full_trip_sums_to_its_shape(self, bq_client):
+        """One test, so the queries are recorded once."""
+        tables = apc("full_trip.csv")
+        lookup = dict(
+            client=bq_client, feed_name=SAMTRANS_SCHEDULE_FEED, service_dates=SERVICE_DATES
+        )
+        patterns = get_trip_patterns(**lookup, trip_short_names=[FULL_TRIP])
+        tables = attach(tables, patterns)
+        trip_stops = get_trip_stops(
+            **lookup, trip_ids=tables.trips_performed["trip_id_scheduled"].dropna().unique()
+        )
+        tables = attach_pattern_stops(tables, trip_stops)
+        pattern_id = tables.trips_performed["pattern_id"].iloc[0]
+        shapes = get_shapes(**lookup, pattern_ids=[pattern_id])
+        stops = get_stops(**lookup, stop_ids=tables.stop_visits["stop_id"].unique())
+
+        result = attach_distances(tables, patterns, shapes, stops)
+        validate_tables(result)
+
+        visits = run(result, FULL_TRIP)
+        served_visits = visits.loc[visits["schedule_relationship"] == "Scheduled"]
+        # the trip ran the whole pattern, and every gap after its first stop
+        # is measured
+        assert visits.iloc[0]["schedule_relationship"] == "Scheduled"
+        assert visits.iloc[-1]["schedule_relationship"] == "Scheduled"
+        assert served_visits["distance"].iloc[1:].notna().all()
+
+        line = (
+            shapes.loc[shapes["pattern_id"] == pattern_id].to_crs(METRES).geometry.iloc[0]
+        )
+        total = served_visits["distance"].sum()
+        assert total == pytest.approx(line.length, rel=0.001), (total, line.length)

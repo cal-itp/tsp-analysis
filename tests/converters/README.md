@@ -25,6 +25,7 @@ for one quirk of the export:
 | `split_month_sep.csv`, `split_month_oct.csv` | trip 2921095, service date 9/30 | one trip split across the monthly files at midnight |
 | `midnight_tail.csv` (from `October_APC.csv`) | trip 4001142: bus 453 on 10/2 (2 stops), its 2 route-0 records after midnight filed under 10/3, bus 471 on 10/3 (2 stops) | an evening trip's headsign cleared after midnight: its tail moves to the next service date as route 0, no stop. It is an APC artifact, not a trip or a second bus |
 | `stray_record.csv` | trip 4001142 on 9/16: bus 436, one route 400 record with no stop at 00:41; bus 444's run that night (2 stops) | a record on the route but at no stop: an artifact, not a trip or a second bus |
+| `full_trip.csv` | every record of trip 4001004 on 9/2, bus 458: Palo Alto Transit Ctr (04:36) to Daly City BART (06:02), pattern ECR1189, 28 stops served and one no-stop record | a whole pattern run end to end. Its distances must sum to the warehouse shape's length (`TestDistanceMatchesShapeLength`). Kept out of `SCHEDULE_SAMPLE` so that test's SQL, and cassette, stay as they were |
 
 Rules these fixtures pin down, from what the full September extract shows:
 
@@ -126,6 +127,31 @@ Rules these fixtures pin down, from what the full September extract shows:
   of 1–2 records, and `10013740` on 9/11, 48 records over 1 h 40 min with 93
   boardings, which looks like a real run under a bad trip number that the APC
   never placed at a stop.
+
+- **Distance.** TIDES `stop_visits.distance` is the distance, in metres,
+  from the previous stop the bus served, measured **along the pattern's
+  shape** between the two stops' warehouse locations.
+  `warehouse_gtfs.attach_distances`, in California Albers metres (EPSG:3310)
+  and with the shape of the trip's own feed version, places each served
+  visit's stop on the shape, forward-only in trip order (as
+  `utils.maps.line_segments` does, so a loop does not double back), and takes
+  the gap from the previous served stop's place, rounded to whole metres. It
+  leaves null: a trip's first served visit, `Skipped` and `Missing` visits
+  (the next served visit measures across them), trips with no pattern, and
+  both gaps touching a served stop off the pattern (a detour no distance
+  along the shape describes) or a stop the warehouse has no location for.
+
+  Along the shape, because straight lines between stops come out 6-7% short
+  of it even through every GTFS stop (0.94 of ECR1188's 44.3 km), as they cut
+  every curve. Stop locations, not the APC's `veh_lat`/`veh_long`, because on
+  the Sep-Oct ECR extract the bus's position changes nothing that matters: it
+  sits a median 6.5 m along the line from its pole (99th percentile 66 m), so
+  timepoint segment distances move a median 0.18% (99th percentile 1.9%),
+  per-segment p50 and p20 speeds under 1.1%, and the same one run is over
+  60 mph either way. On 500 m stop-to-stop segments it adds a few percent of
+  GPS scatter, not accuracy, and using it would mean carrying positions
+  beside the tables and rules for bad ones (0.15% of records are over 100 m
+  from their stop, a few kilometres off).
 
 ## Warehouse cassettes (`cassettes/`)
 

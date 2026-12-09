@@ -12,7 +12,9 @@ are cut at clock midnight and trips continue across them. Then it:
    as canceled (TIDES trips_performed "Canceled", stop visits "Missing"): a
    trip with no APC record is taken as not run
 3. marks timepoints, if ``--timepoints`` is given
-4. writes ``stop_visits.parquet`` and ``trips_performed.parquet`` (TIDES), plus
+4. fills each served visit's ``distance``: metres along the pattern's shape
+   from the previous stop served, between the stops' warehouse locations
+5. writes ``stop_visits.parquet`` and ``trips_performed.parquet`` (TIDES), plus
    ``shapes.parquet`` and ``stops.parquet`` (GeoParquet) for maps and
    ``dropped_trips.csv`` (the trips left out as APC artifacts: a bus's records
    under a trip number with none on a route at a stop), to ``--output``, and
@@ -132,6 +134,12 @@ def summarise(tables, shapes, stops) -> None:
         tp = visits.loc[flags.fillna(False)]
         print(f"timepoint visits: {len(tp):,}, of which skipped: {(tp['schedule_relationship'] == 'Skipped').mean():.1%}")
         print(f"visits on patterns the timepoints file does not cover: {flags.isna().sum():,}")
+    served = visits["schedule_relationship"] == "Scheduled"
+    if "distance" in visits.columns and served.any():
+        measured = visits.loc[served, "distance"].notna()
+        print(f"served visits with a distance from the previous stop: {measured.sum():,} "
+              f"of {served.sum():,} ({measured.mean():.1%}; a trip's first, and either "
+              f"side of a stop off the pattern, have none)")
     print(f"patterns with geometry: {len(shapes):,}; stops with a location: {len(stops):,} "
           f"of {visits['stop_id'].nunique():,} visited")
 
@@ -200,6 +208,8 @@ def main(argv: list[str] | None = None) -> None:
     pattern_ids = tables.trips_performed["pattern_id"].dropna().unique()
     shapes = warehouse_gtfs.get_shapes(**lookup, pattern_ids=pattern_ids)
     stops = warehouse_gtfs.get_stops(**lookup, stop_ids=tables.stop_visits["stop_id"].unique())
+    # distance along the shape from each served stop to the previous one
+    tables = warehouse_gtfs.attach_distances(tables, trip_patterns, shapes, stops)
 
     output = args.output.rstrip("/")
     write_parquet(tables, output)
