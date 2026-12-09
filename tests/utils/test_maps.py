@@ -45,25 +45,6 @@ def test_one_segment_per_timepoint_after_the_first():
     assert lengths(segments) == [300, 700]
 
 
-def test_a_line_passing_a_stop_twice_does_not_double_back():
-    """The line runs 0 -> 1000 m east, then back west to 100 m.
-
-    The last stop, at x = 150, lies on both the outbound and return legs.
-    Projected onto the whole line it would land on the outbound leg, before
-    the second stop, and its segment would run backwards. Projected onto the
-    line ahead of the second stop it lands on the return leg: 1000 - 800 = 200 m
-    out and 850 m back.
-    """
-    line = shapely.LineString([(0, 0), (1000, 0), (1000, 10), (100, 10)])
-    shapes, points = frames(
-        line, [((0, 0), True), ((800, 0), True), ((150, 10), True)]
-    )
-
-    segments = line_segments(shapes, points)
-
-    assert lengths(segments) == [800, pytest.approx(200 + 10 + 850, abs=1)]
-
-
 def test_between_stops_takes_every_stop():
     """The same line as the first test: the plain stop at 500 m now ends one too."""
     shapes, points = frames(

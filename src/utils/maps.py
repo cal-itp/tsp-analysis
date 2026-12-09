@@ -93,9 +93,9 @@ def line_segments(
     timepoint ends no segment. With ``between="stops"``, every stop is taken
     as a timepoint, matching the metric's stop-to-stop segments.
 
-    Stops are projected onto the line in order, each no earlier along it than
-    the one before, so a line that passes near a stop twice (a terminal loop)
-    does not send a segment back over the whole route.
+    Stops are placed by plain projection onto the line, which does not handle
+    loops: a pattern whose stops project out of order warns, and its segments
+    run backwards (see :func:`utils.geometry.places_along`).
     """
     chosen = points if between == "stops" else points.loc[points["timepoint"]]
     timepoints = chosen.to_crs(PROJECTED_CRS)
@@ -108,7 +108,7 @@ def line_segments(
         ordered = on_pattern.sort_values("scheduled_stop_sequence")
         previous = None
         for timepoint, distance in zip(
-            ordered.itertuples(), places_along(line, ordered.geometry)
+            ordered.itertuples(), places_along(line, ordered.geometry, str(pattern))
         ):
             if previous is not None:
                 rows.append(

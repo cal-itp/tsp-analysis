@@ -610,8 +610,9 @@ def attach_distances(
     """Fill ``stop_visits.distance``: metres along the shape from the previous served stop.
 
     Each pattern stop is placed on the shape of its pattern in the trip's feed
-    version (``trip_patterns.feed_key``), forward-only in
-    ``scheduled_stop_sequence`` order, so a loop does not double back (see
+    version (``trip_patterns.feed_key``) by plain projection. Loops are not
+    handled: a pattern whose stops project out of ``scheduled_stop_sequence``
+    order warns and gets negative distances (see
     :func:`utils.geometry.places_along`). A served visit's distance is the gap
     between its stop's place and the previous served visit's, in whole metres:
     places are rounded before they are subtracted, so a trip's distances over
@@ -663,7 +664,9 @@ def attach_distances(
         located = [points.get(stop_id) for stop_id in on_pattern["stop_id"]]
         places.append(
             on_pattern[["pattern_id", "feed_key", "scheduled_stop_sequence"]].assign(
-                place=places_along(lines[(pattern_id, feed_key)], located)
+                place=places_along(
+                    lines[(pattern_id, feed_key)], located, f"{pattern_id} ({feed_key})"
+                )
             )
         )
     columns = ["pattern_id", "feed_key", "scheduled_stop_sequence", "place"]

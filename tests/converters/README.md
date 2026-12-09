@@ -133,8 +133,9 @@ Rules these fixtures pin down, from what the full September extract shows:
   shape** between the two stops' warehouse locations.
   `warehouse_gtfs.attach_distances`, in California Albers metres (EPSG:3310)
   and with the shape of the trip's own feed version, places each served
-  visit's stop on the shape, forward-only in trip order (as
-  `utils.maps.line_segments` does, so a loop does not double back), and takes
+  visit's stop on the shape by plain projection (`utils.geometry.places_along`,
+  shared with `utils.maps.line_segments`; it does not handle loops and warns
+  when stops project out of order), and takes
   the gap from the previous served stop's place, rounded to whole metres. It
   leaves null: a trip's first served visit, `Skipped` and `Missing` visits
   (the next served visit measures across them), trips with no pattern, and

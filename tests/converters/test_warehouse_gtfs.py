@@ -1184,20 +1184,6 @@ class TestAttachDistances:
         )
         assert distances(attach_distances(*case), "t1") == [None] * 4
 
-    def test_a_line_passing_a_stop_twice_does_not_double_back(self):
-        """The line runs 1000 m east, 10 m north, and 900 m back west. s3, at
-        x = 150 on the way back, is also 10 m from the way out, ahead of s1.
-
-        Along the line from s2 (800 m) to s3: 200 m out, 10 m up, 850 m back.
-        """
-        loop = shapely.LineString([(0, 0), (1000, 0), (1000, 10), (100, 10)])
-        case = distance_case(
-            [served("t1", "s1", 1), served("t1", "s2", 2), served("t1", "s3", 3)],
-            lines={("P", "f1"): loop},
-            stop_xy={"s1": (0, 0), "s2": (800, 0), "s3": (150, 10)},
-        )
-        assert distances(attach_distances(*case), "t1") == [None, 800, 1060]
-
     def test_two_stops_at_one_place_are_zero_apart(self):
         """Two bays of one transit center, both at 300 m along the line."""
         case = distance_case(
