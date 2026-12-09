@@ -17,6 +17,10 @@ The rule, restated here so a change to it has to be made in two places:
   row make a scheduled headway. A scheduled headway is measured only if both
   visits were served: a ``Skipped`` visit means nobody boarded or alighted, not
   that no bus came, so a gap across it is unknown and is not bridged.
+* A trip that did not run (its visits ``Missing``: a canceled trip) stays in
+  the schedule, so its scheduled headways count. No bus came, so it does not
+  break a run: the measured gap runs from the bus before it to the bus after,
+  and is held against the scheduled headway after the bus before.
 * Within a run of served visits, the actual arrivals are paired in the order
   the buses actually came, and the scheduled ones in scheduled order. So a bus
   passing another never makes a negative headway.
@@ -127,7 +131,7 @@ def day_parts_touched(start: pd.Timestamp, end: pd.Timestamp) -> int:
     return 1 + sum(start < boundary < end for boundary in boundaries)
 
 
-def gap_slices(tables: TidesTables) -> tuple[int, int]:
+def gap_slices(tables: TidesTables, touched=day_parts_touched) -> tuple[int, int]:
     """The (measured, scheduled) gap slices the rule above makes.
 
     Counted straight off the stop visits, to check the metric neither drops a
@@ -143,14 +147,16 @@ def gap_slices(tables: TidesTables) -> tuple[int, int]:
     ):
         at_stop = at_stop.sort_values("schedule_arrival_time")
         times = list(at_stop["schedule_arrival_time"])
-        scheduled += sum(map(day_parts_touched, times, times[1:]))
+        scheduled += sum(map(touched, times, times[1:]))
 
         served = (at_stop["schedule_relationship"] == "Scheduled") & at_stop[
             "actual_arrival_time"
         ].notna()
-        for _, run_ in at_stop.loc[served].groupby((~served).cumsum()[served]):
+        # a skip breaks a run of served visits; a trip that did not run does not
+        breaks = ~served & (at_stop["schedule_relationship"] != "Missing")
+        for _, run_ in at_stop.loc[served].groupby(breaks.cumsum()[served]):
             arrivals = sorted(run_["actual_arrival_time"])
-            measured += sum(map(day_parts_touched, arrivals, arrivals[1:]))
+            measured += sum(map(touched, arrivals, arrivals[1:]))
     return measured, scheduled
 
 
@@ -536,3 +542,105 @@ class TestTheClock:
         assert row["scheduled_expected_wait_seconds"] == pytest.approx(600.0)
         assert row["excess_wait_seconds"] == pytest.approx(7.5)
         assert row["percent_time_excess_wait"] == pytest.approx(15 / 1215)
+
+
+class TestGapsWholeInTheDayPartTheyOpen:
+    """``gap_day_part="start"``: the subtask's rule. Each gap goes whole to the
+    day part of the hour it opens in, on the same clocks as splitting (actual
+    arrivals for measured gaps, scheduled ones for scheduled gaps)."""
+
+    @pytest.mark.parametrize("scenario", SCENARIOS)
+    def test_every_gap_is_counted_once(self, tables):
+        result = run(tables, gap_day_part="start")
+        measured, scheduled = gap_slices(tables, touched=lambda start, end: 1)
+
+        assert result["n_headways"].sum() == measured
+        assert result["n_scheduled_headways"].sum() == scheduled
+
+    def test_a_gap_across_a_boundary_stays_in_the_day_part_it_opened(self):
+        """arrival_not_departure, last stop (80): 4007003 arrived 07:43:42 and
+        4007033 12:04:16, a gap of 15634 s that splitting cuts at 10:00. Whole,
+        it is in AM Peak, and so is its scheduled gap, 07:47:00 to 12:01:00
+        (15240 s). Midday has no row at the stop.
+
+            rt wait         15634 / 2   = 7817.0
+            scheduled wait  15240 / 2   = 7620.0
+        """
+        result = run(load("arrival_not_departure"), gap_day_part="start")
+        at_stop = result.loc[result["scheduled_stop_sequence"] == 80]
+
+        assert at_stop["time_period"].astype(str).to_list() == ["AM Peak"]
+        row = at_stop.iloc[0]
+        assert row["n_headways"] == 1
+        assert row["n_scheduled_headways"] == 1
+        assert row["rt_expected_wait_seconds"] == pytest.approx(7817.0)
+        assert row["scheduled_expected_wait_seconds"] == pytest.approx(7620.0)
+
+    @pytest.mark.parametrize("scenario", ["basic"])
+    def test_a_gap_inside_one_day_part_is_unchanged(self, tables):
+        """basic stop 8: four gaps, all inside AM Peak, so both rules agree."""
+        split = one_row(run(tables), 8, "AM Peak")
+        start = one_row(run(tables, gap_day_part="start"), 8, "AM Peak")
+
+        pd.testing.assert_series_equal(split, start)
+
+    def test_an_unknown_rule_is_refused(self):
+        with pytest.raises(ValueError, match="gap_day_part"):
+            run(load("basic"), gap_day_part="end")
+
+
+class TestCanceledTrips:
+    """canceled_trip: ``basic`` with 4007021 canceled (its visits ``Missing``).
+
+    At stop 8, scheduled every 15 minutes:
+
+        trip      scheduled   actual
+        4007017   08:04:00    08:04:03
+        4007019   08:19:00    08:20:07
+        4007021   08:34:00    (did not run)
+        4007023   08:49:00    08:49:18
+        4007025   09:04:00    09:05:59
+    """
+
+    @pytest.mark.parametrize("scenario", ["canceled_trip"])
+    def test_the_schedule_keeps_the_canceled_trip(self, expected_wait):
+        """Four scheduled gaps of 900 s, as in ``basic``: 4 * 900² / (2 * 3600) = 450."""
+        row = one_row(expected_wait, 8, "AM Peak")
+
+        assert row["n_scheduled_headways"] == 4
+        assert row["scheduled_expected_wait_seconds"] == pytest.approx(450.0)
+
+    @pytest.mark.parametrize("scenario", ["canceled_trip"])
+    def test_the_gap_runs_across_the_canceled_trip(self, expected_wait):
+        """No bus came at 08:34, so 4007019's gap runs to 4007023: 08:20:07 to
+        08:49:18, 1751 s, held against 4007019's own scheduled headway, 900 s.
+
+            gaps      964, 1751, 1001   (against 900 each)
+            E[W]      (964² + 1751² + 1001²) / (2 * 3716)
+                      = 4997298 / 7432                    = 672.402853
+            excess    672.402853 - 450                    = 222.402853
+            over-long 64 + 851 + 101 = 1016; share 1016 / 3716
+        """
+        row = one_row(expected_wait, 8, "AM Peak")
+
+        assert row["n_headways"] == 3
+        assert row["max_rt_headway_seconds"] == pytest.approx(1751.0)
+        assert row["rt_expected_wait_seconds"] == pytest.approx(4997298 / 7432)
+        assert row["excess_wait_seconds"] == pytest.approx(4997298 / 7432 - 450)
+        assert row["percent_time_excess_wait"] == pytest.approx(1016 / 3716)
+
+    def test_a_skip_is_still_not_bridged(self):
+        """The same visits with 4007021 ``Skipped`` (it ran, without stopping)
+        leave both gaps around it unmeasured, as before."""
+        tables = load("canceled_trip")
+        visits = tables.stop_visits
+        skipped = visits["schedule_relationship"] == "Missing"
+        tables = tables._replace(
+            stop_visits=visits.assign(
+                schedule_relationship=visits["schedule_relationship"].mask(skipped, "Skipped")
+            )
+        )
+        row = one_row(run(tables), 8, "AM Peak")
+
+        assert row["n_headways"] == 2
+        assert row["max_rt_headway_seconds"] == pytest.approx(1001.0)

@@ -557,3 +557,16 @@ class TestThresholdArguments:
         for frame in [result.by_stop, result.by_period]:
             assert "p90_absolute_deviation_seconds" in frame.columns
             assert "p80_absolute_deviation_seconds" not in frame.columns
+
+
+class TestCanceledTrips:
+    @pytest.mark.parametrize("scenario", ["canceled_trip"])
+    def test_a_canceled_trip_is_not_scheduled_anywhere(self, by_stop):
+        """canceled_trip: 4007021 did not run. It is neither an arrival nor a
+        skip, so over its day parts every timepoint has the four trips that
+        ran, as visits and as arrivals (all five served every timepoint in
+        ``basic``)."""
+        per_timepoint = by_stop.groupby("scheduled_stop_sequence")[
+            ["n_scheduled_visits", "n_timepoint_arrivals"]
+        ].sum()
+        assert (per_timepoint == 4).all().all()

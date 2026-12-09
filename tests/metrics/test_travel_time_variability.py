@@ -587,3 +587,70 @@ class TestPercentileArguments:
         assert segment["p90_travel_time_seconds"] == pytest.approx(770.6)
         assert segment["p10_travel_time_seconds"] == pytest.approx(574.8)
         assert segment["travel_time_variability"] == pytest.approx(770.6 / 574.8)
+
+class TestStopToStop:
+    """``between="stops"``: every pattern stop is a segment end, with the
+    timepoint rules otherwise unchanged."""
+
+    def test_a_segment_runs_from_the_stop_before(self):
+        """basic, stop 7 to stop 8. 4007019 skipped stop 7, so it has no
+        departure there and is not on the segment:
+
+            4007017  08:02:15 -> 08:04:03   108 s
+            4007021  08:31:44 -> 08:33:48   124 s
+            4007023  08:47:22 -> 08:49:18   116 s
+            4007025  09:03:38 -> 09:05:59   141 s
+
+            sorted   108, 116, 124, 141
+            p80      position 2.4: 124 + 0.4 * (141 - 124) = 130.8
+            p20      position 0.6: 108 + 0.6 * (116 - 108) = 112.8
+        """
+        segment = at(run(load("basic"), between="stops"), 8, "AM Peak")
+
+        assert segment["n_travel_times"] == 4
+        assert segment["p80_travel_time_seconds"] == pytest.approx(130.8)
+        assert segment["p20_travel_time_seconds"] == pytest.approx(112.8)
+        assert segment["travel_time_variability"] == pytest.approx(130.8 / 112.8)
+
+    def test_a_skip_is_not_bridged(self):
+        """basic, stop 3 to stop 4. Only 4007023 and 4007025 served stop 3,
+        and both skipped stop 4, so the segment has a row and no travel time.
+        4007017 and 4007019 served 2 and 4 but are not bridged across 3.
+        """
+        segment = at(run(load("basic"), between="stops"), 4, "AM Peak")
+
+        assert segment["n_travel_times"] == 0
+        assert pd.isna(segment["travel_time_variability"])
+
+    def test_every_stop_after_the_first_can_end_a_segment(self):
+        """basic: all five trips served stops 1 and 2, so stop 2, which is not
+        a timepoint, ends a segment. Stop 1 is the pattern's first and ends
+        none."""
+        by_stop = run(load("basic"), between="stops")
+        by_timepoint = run(load("basic"))
+
+        assert 2 in set(by_stop["scheduled_stop_sequence"])
+        assert 2 not in set(by_timepoint["scheduled_stop_sequence"])
+        assert 1 not in set(by_stop["scheduled_stop_sequence"])
+
+    def test_an_unknown_choice_is_refused(self):
+        with pytest.raises(ValueError, match="between"):
+            run(load("basic"), between="trips")
+
+
+class TestCanceledTrips:
+    @pytest.mark.parametrize("scenario", ["canceled_trip"])
+    def test_a_canceled_trip_has_no_travel_time(self, travel_time_variability):
+        """canceled_trip: ``basic`` less 4007021, which did not run. Into stop
+        8 that leaves 839, 613, 594 and 668 s:
+
+            sorted  594, 613, 668, 839
+            p80     position 2.4: 668 + 0.4 * (839 - 668) = 736.4
+            p20     position 0.6: 594 + 0.6 * (613 - 594) = 605.4
+        """
+        segment = at(travel_time_variability, 8, "AM Peak")
+
+        assert segment["n_travel_times"] == 4
+        assert segment["p80_travel_time_seconds"] == pytest.approx(736.4)
+        assert segment["p20_travel_time_seconds"] == pytest.approx(605.4)
+
