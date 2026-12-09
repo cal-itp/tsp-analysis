@@ -31,6 +31,29 @@ The rule, restated here so a change to it has to be made in two places:
 * The pattern's first timepoint starts the first segment and ends none, so it
   has no row. Nor does a timepoint no trip ran a segment into.
 * Only ``In service`` trips count.
+* **A trip that left its pattern mid-segment is not on it.** A served stop off
+  the pattern (null ``scheduled_stop_sequence``) between a segment's two
+  visits, by ``trip_stop_sequence``, means the bus detoured: its travel time
+  there says nothing about the segment, so it is dropped, as is its speed.
+* ``p50_travel_time_seconds`` is the median, whatever the two percentiles.
+
+Speed (see ``TestSegmentSpeed``):
+
+* A trip's distance over a segment is the sum of ``stop_visits.distance``
+  (metres along the shape from the previous served stop, filled by
+  ``warehouse_gtfs.attach_distances``) over its served visits after the
+  segment's first, up to and including its last. Null if any is null.
+* Its speed is that distance over its travel time, in mph. The table reports
+  the median and the slow end, ``p20_speed_mph``: the percentile at one minus
+  the upper travel-time percentile, taken over the trips' speeds (so close to,
+  but not exactly, distance over the p80 travel time). ``distance_miles`` is
+  the median of the trips' distances.
+* **A speed over ``max_speed_mph`` (60 by default) is an error**: the times
+  or the distance are wrong, so the speed and the travel time are both
+  dropped. Exactly the limit is kept. A zero travel time is an infinite speed,
+  and an error. A trip with no distance on a segment cannot be checked: its
+  travel time stays, and it has no speed. With no ``distance`` column at all,
+  every speed is NaN and the travel times are as before.
 
 Expected values are worked out from the fixture rows, with the arithmetic in
 the docstrings. Percentiles are linear, as pandas computes them: over n sorted
@@ -43,7 +66,15 @@ import pandas as pd
 import pytest
 
 from converters.schema import TidesTables
-from tests.metrics.conftest import SCENARIOS, load
+from tests.metrics.conftest import (
+    METRES_PER_MILE,
+    SCENARIOS,
+    STOP_8_AT_10_MILES,
+    add_off_pattern_visit,
+    edit_visit,
+    load,
+    with_distance,
+)
 
 # the 9 ECR timepoints on pattern ECR1188, and the stops they are
 ECR1188_TIMEPOINTS = {
@@ -74,7 +105,11 @@ EXPECTED_COLUMNS = [
     "time_period",
     "travel_time_variability",
     "p80_travel_time_seconds",
+    "p50_travel_time_seconds",
     "p20_travel_time_seconds",
+    "p50_speed_mph",
+    "p20_speed_mph",
+    "distance_miles",
     "n_travel_times",
     "n_service_dates",
 ]
@@ -137,7 +172,11 @@ class TestOutputFormat:
         for column in [
             "travel_time_variability",
             "p80_travel_time_seconds",
+            "p50_travel_time_seconds",
             "p20_travel_time_seconds",
+            "p50_speed_mph",
+            "p20_speed_mph",
+            "distance_miles",
         ]:
             assert frame[column].dtype.kind == "f", column
         assert frame["n_travel_times"].dtype.kind == "i"
@@ -588,6 +627,7 @@ class TestPercentileArguments:
         assert segment["p10_travel_time_seconds"] == pytest.approx(574.8)
         assert segment["travel_time_variability"] == pytest.approx(770.6 / 574.8)
 
+
 class TestStopToStop:
     """``between="stops"``: every pattern stop is a segment end, with the
     timepoint rules otherwise unchanged."""
@@ -654,3 +694,270 @@ class TestCanceledTrips:
         assert segment["p80_travel_time_seconds"] == pytest.approx(736.4)
         assert segment["p20_travel_time_seconds"] == pytest.approx(605.4)
 
+
+def mph(metres: float, seconds: float) -> float:
+    """A speed as the metric computes it: metres over seconds, in mph."""
+    return metres / seconds * 3600 / METRES_PER_MILE
+
+
+# ECR1188_MILEPOSTS place stop 8 at 2 mi, which with_distance rounds to 3219 m.
+# Into stop 8 in basic, the five trips' travel times (see TestValues)
+INTO_8 = {"4007017": 839, "4007019": 613, "4007021": 562, "4007023": 594, "4007025": 668}
+
+
+class TestMedian:
+    def test_basic_segment_into_stop_8(self, travel_time_variability):
+        """Sorted 562, 594, 613, 668, 839: the middle one."""
+        assert at(travel_time_variability, 8, "AM Peak")[
+            "p50_travel_time_seconds"
+        ] == 613.0
+
+    def test_the_median_stays_when_the_percentiles_move(self):
+        result = run(load("basic"), upper_percentile=0.9, lower_percentile=0.1)
+        assert at(result, 8, "AM Peak")["p50_travel_time_seconds"] == 613.0
+
+    @pytest.mark.parametrize("scenario", SCENARIOS)
+    def test_the_median_lies_between_the_percentiles(self, travel_time_variability):
+        rows = travel_time_variability.dropna(subset=["p50_travel_time_seconds"])
+        assert (rows["p20_travel_time_seconds"] <= rows["p50_travel_time_seconds"]).all()
+        assert (rows["p50_travel_time_seconds"] <= rows["p80_travel_time_seconds"]).all()
+
+
+class TestSegmentSpeed:
+    def test_basic_segment_into_stop_8(self):
+        """2 mi (3219 m) in 562, 594, 613, 668 and 839 s.
+
+            speeds   7200 / t mph: 12.811, 12.121, 11.746, 10.778, 8.582
+            sorted   8.582, 10.778, 11.746, 12.121, 12.811
+            p50      11.746  (7200 / 613)
+            p20      position 0.8: 8.582 + 0.8 * (10.778 - 8.582) = 10.339
+
+        Rounding 2 mi to whole metres moves these by under 1 in 10,000.
+        """
+        segment = at(run(with_distance(load("basic"))), 8, "AM Peak")
+
+        assert segment["p50_speed_mph"] == pytest.approx(7200 / 613, rel=1e-3)
+        assert segment["p20_speed_mph"] == pytest.approx(10.339, rel=1e-3)
+        assert segment["distance_miles"] == pytest.approx(2, rel=1e-3)
+
+    def test_the_slow_speed_is_a_percentile_of_speeds(self):
+        """Not distance over the p80 travel time: 7200 / 702.2 = 10.253, where
+        the trips' speeds give 10.339. Linear interpolation between travel
+        times is not linear between their speeds."""
+        segment = at(run(with_distance(load("basic"))), 8, "AM Peak")
+
+        assert segment["p20_speed_mph"] != pytest.approx(7200 / 702.2, rel=1e-3)
+
+    def test_the_travel_times_do_not_change(self):
+        """Every speed here is under 15 mph, so nothing is dropped."""
+        plain = run(load("basic"))
+        measured = run(with_distance(load("basic")))
+        travel = [c for c in EXPECTED_COLUMNS if "speed" not in c and c != "distance_miles"]
+        pd.testing.assert_frame_equal(measured[travel], plain[travel])
+
+    @pytest.mark.parametrize("scenario", ECR1188_SCENARIOS)
+    def test_with_no_distance_there_is_no_speed(self, travel_time_variability):
+        """The fixtures as converted before distance: no ``distance`` column."""
+        frame = travel_time_variability
+        assert frame[["p50_speed_mph", "p20_speed_mph", "distance_miles"]].isna().all().all()
+
+    def test_a_trip_with_no_distance_keeps_its_travel_time(self):
+        """4007019's distance at stop 8 is null. Its 613 s counts; its speed
+        cannot be worked out, so the speeds are the other four's:
+
+            sorted   8.582, 10.778, 12.121, 12.811   (7200 / 839, 668, 594, 562)
+            p50      (10.778 + 12.121) / 2 = 11.450
+        """
+        tables = edit_visit(
+            with_distance(load("basic")), "4007019", 8, distance=pd.NA
+        )
+        segment = at(run(tables), 8, "AM Peak")
+
+        assert segment["n_travel_times"] == 5
+        assert segment["p50_travel_time_seconds"] == 613.0
+        assert segment["p50_speed_mph"] == pytest.approx(
+            (mph(3219, 668) + mph(3219, 594)) / 2
+        )
+
+    def test_the_speed_percentile_follows_the_upper_one(self):
+        """With p90/p10 travel times, the slow speed is p10."""
+        result = run(
+            with_distance(load("basic")), upper_percentile=0.9, lower_percentile=0.1
+        )
+        assert "p10_speed_mph" in result.columns
+        assert "p20_speed_mph" not in result.columns
+        assert "p50_speed_mph" in result.columns
+
+    def test_stop_to_stop(self):
+        """basic, stop 7 to stop 8 (see TestStopToStop): 108, 116, 124 and
+        141 s over the same stretch, whose length is the interpolated mileposts'
+        gap, the same for every trip."""
+        tables = with_distance(load("basic"))
+        visits = tables.stop_visits
+        length = visits.loc[
+            (visits["scheduled_stop_sequence"] == 8)
+            & (visits["trip_id_performed"] == "4007017"),
+            "distance",
+        ].iloc[0]
+        segment = at(run(tables, between="stops"), 8, "AM Peak")
+
+        assert segment["p50_speed_mph"] == pytest.approx(
+            (mph(length, 116) + mph(length, 124)) / 2
+        )
+
+
+class TestOffPatternStop:
+    """basic, with 4007017 serving stop 999999, off its pattern, at 09:12:00:
+    after it left stop 60 (09:11:39) and before it reached 61 (09:12:53).
+
+    It detoured inside the timepoint segment from 53 to 61, and inside the stop
+    segment from 60 to 61. Neither travel time measures the segment, so both
+    are dropped. Every other segment of the trip is untouched.
+    """
+
+    @staticmethod
+    def detoured(tables: TidesTables) -> TidesTables:
+        return add_off_pattern_visit(tables, "4007017", 60, "09:12:00")
+
+    def test_the_segment_loses_the_trip(self):
+        """Into stop 61, AM Peak: 551, 584, 667, 763 s (TestDayParts) less
+        4007017's 551.
+
+            sorted   584, 667, 763
+            p80      position 1.6: 667 + 0.6 * (763 - 667) = 724.6
+            p50      667
+        """
+        segment = at(run(self.detoured(load("basic"))), 61, "AM Peak")
+
+        assert segment["n_travel_times"] == 3
+        assert segment["p80_travel_time_seconds"] == pytest.approx(724.6)
+        assert segment["p50_travel_time_seconds"] == 667.0
+
+    @pytest.mark.parametrize("distance", [False, True], ids=["no distance", "distance"])
+    def test_no_other_segment_changes(self, distance):
+        prepare = with_distance if distance else (lambda tables: tables)
+        original = run(prepare(load("basic")))
+        detoured = run(prepare(self.detoured(load("basic"))))
+
+        def elsewhere(frame):
+            return frame.loc[frame["scheduled_stop_sequence"] != 61].reset_index(drop=True)
+
+        pd.testing.assert_frame_equal(elsewhere(detoured), elsewhere(original))
+
+    def test_its_speed_goes_too(self):
+        tables = with_distance(self.detoured(load("basic")))
+        segment = at(run(tables), 61, "AM Peak")
+        visits = tables.stop_visits
+        lengths = visits.loc[
+            (visits["scheduled_stop_sequence"] > 53)
+            & (visits["scheduled_stop_sequence"] <= 61)
+            & (visits["trip_id_performed"] == "4007023"),
+            "distance",
+        ]
+        # 4007023 served 61 and the stops it served before it: its distance is
+        # the stretch's. The others' speeds are 584, 667 and 763 s over it
+        assert segment["p50_speed_mph"] == pytest.approx(mph(lengths.sum(), 667))
+
+    def test_stop_to_stop_only_the_detoured_stop_segment(self):
+        original = run(load("basic"), between="stops")
+        detoured = run(self.detoured(load("basic")), between="stops")
+
+        assert at(detoured, 61, "AM Peak")["n_travel_times"] == (
+            at(original, 61, "AM Peak")["n_travel_times"] - 1
+        )
+
+        def elsewhere(frame):
+            return frame.loc[frame["scheduled_stop_sequence"] != 61].reset_index(drop=True)
+
+        pd.testing.assert_frame_equal(elsewhere(detoured), elsewhere(original))
+
+    @pytest.mark.parametrize(
+        "after, clock", [(0, "07:40:00"), (80, "09:50:00")], ids=["before", "after"]
+    )
+    def test_off_the_pattern_outside_the_segments_changes_nothing(self, after, clock):
+        """Before its first stop or after its last, the detour is in no segment."""
+        tables = add_off_pattern_visit(load("basic"), "4007017", after, clock)
+        pd.testing.assert_frame_equal(run(tables), run(load("basic")))
+
+
+class TestErrorSpeed:
+    """basic with stop 8 put 10 mi (16093 m) from stop 1. Into stop 8:
+
+        4007021   562 s   64.1 mph   over 60: dropped
+        4007023   594 s   60.6 mph   over 60: dropped
+        4007019   613 s   58.7 mph
+        4007025   668 s   53.9 mph
+        4007017   839 s   42.9 mph
+
+    No bus covers 10 mi of El Camino in 10 minutes: one that seems to has a
+    wrong time or a wrong distance, so its travel time is no more trustworthy
+    than its speed. Every other segment stays under 15 mph.
+    """
+
+    @staticmethod
+    def tables() -> TidesTables:
+        return with_distance(load("basic"), STOP_8_AT_10_MILES)
+
+    def test_too_fast_is_dropped(self):
+        """Travel times left: 613, 668, 839, so p50 668."""
+        segment = at(run(self.tables()), 8, "AM Peak")
+
+        assert segment["n_travel_times"] == 3
+        assert segment["p50_travel_time_seconds"] == 668.0
+        assert segment["p50_speed_mph"] == pytest.approx(mph(16093, 668))
+
+    def test_no_other_segment_changes(self):
+        """Every later milepost moved 8 mi along, so every later gap is the same."""
+        moved = run(self.tables())
+        plain = run(with_distance(load("basic")))
+
+        def later(frame):
+            return frame.loc[frame["scheduled_stop_sequence"] > 8].reset_index(drop=True)
+
+        # each milepost is rounded to the metre on its own, so a gap can move
+        # by 1 m
+        pd.testing.assert_frame_equal(later(moved), later(plain), rtol=1e-3)
+
+    def test_exactly_the_limit_is_kept(self):
+        """With the limit at 4007023's own speed it stays; only 4007021 goes."""
+        limit = mph(16093, 594)
+        segment = at(run(self.tables(), max_speed_mph=limit), 8, "AM Peak")
+
+        assert segment["n_travel_times"] == 4
+
+    def test_the_limit_is_a_parameter(self):
+        """At 50 mph, 4007019 and 4007025 go too: 839 s is left."""
+        segment = at(run(self.tables(), max_speed_mph=50), 8, "AM Peak")
+
+        assert segment["n_travel_times"] == 1
+        assert segment["p80_travel_time_seconds"] == 839.0
+
+    def test_without_distance_nothing_is_checked(self):
+        """The same trips, with no distance: all five count."""
+        assert at(run(load("basic")), 8, "AM Peak")["n_travel_times"] == 5
+
+    @pytest.mark.parametrize("distance", [False, True], ids=["no distance", "distance"])
+    def test_a_zero_travel_time(self, distance):
+        """4007019 'reaches' stop 8 the moment it leaves stop 1 (08:09:54).
+
+        With a distance, that is an infinite speed, so an error: dropped,
+        leaving 562, 594, 668 and 839 s. Without one, nothing says it is
+        wrong, and it counts as a travel time of 0, as it always has (only
+        negative ones are dropped).
+        """
+        tables = edit_visit(
+            load("basic"),
+            "4007019",
+            8,
+            actual_arrival_time=pd.Timestamp("2025-09-07 08:09:54"),
+        )
+        if distance:
+            tables = with_distance(tables)
+        segment = at(run(tables), 8, "AM Peak")
+
+        if distance:
+            assert segment["n_travel_times"] == 4
+            assert segment["p50_travel_time_seconds"] == pytest.approx((594 + 668) / 2)
+        else:
+            assert segment["n_travel_times"] == 5
+            assert segment["p50_travel_time_seconds"] == 594.0

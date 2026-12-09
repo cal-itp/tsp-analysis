@@ -89,6 +89,17 @@ Everything not listed here is as the converter wrote it.
   between timepoints. The converter orders a trip's visits by door open, so
   only a source that disagrees with itself could produce one.
 
+### Distance
+
+The fixtures were converted before the converter filled `distance`, so they
+have no such column. Speed tests add one with `conftest.with_distance`: round
+mileposts at ECR1188's timepoints (`ECR1188_MILEPOSTS`, 0 to 15 mi; stops
+between interpolated), rounded to whole metres and filled as
+`warehouse_gtfs.attach_distances` fills them (see `tests/converters/README.md`,
+"Distance"). That keeps the arithmetic by hand. Every speed it gives is under
+30 mph; `STOP_8_AT_10_MILES` moves stop 8 out to 10 mi to make two of
+`basic`'s runs impossibly fast.
+
 ## Rules the tests pin down
 
 - A trip is `(service_date, trip_id_performed)`; a pattern is `pattern_id`; a
@@ -117,6 +128,42 @@ Everything not listed here is as the converter wrote it.
   The SamTrans data skips many stops, and a skip at either end leaves a trip's
   travel time unmeasured (it is never bridged to the stop before), so
   stop-to-stop segments have far fewer travel times than timepoint ones.
+- **A detour off the pattern voids the segment.** A trip that served a stop
+  off its pattern (null `scheduled_stop_sequence`) between a segment's two
+  visits, by `trip_stop_sequence`, did not run the segment as the pattern
+  has it: its travel time and speed there are dropped. Before the first
+  timepoint or after the last, it is in no segment.
+- **Median travel time.** `p50_travel_time_seconds` is reported beside the
+  two percentiles, whatever they are.
+- **Speed** is a trip's distance over its travel time, in mph. Its distance
+  over a segment is the sum of `distance` (metres along the shape from the
+  previous served stop) over its served visits after the segment's first, up
+  to and including its last, and is null if any is. The table reports
+  `p50_speed_mph` and the slow end, the percentile at one minus the upper
+  travel-time percentile (`p20_speed_mph` by default), over the trips'
+  speeds: close to, but not exactly, distance over the p80 travel time.
+  `distance_miles` is the median trip's distance.
+- **A speed over `max_speed_mph` (60 by default) is an error.** No bus
+  covers that much of El Camino that fast, so the times or the distance are
+  wrong: the speed and the travel time are both dropped, as a negative travel
+  time is. Exactly the limit is kept. A zero travel time is an infinite speed,
+  so it is an error too. A trip with no distance on a segment cannot be
+  checked: its travel time counts and it has no speed. With no `distance`
+  column, there are no speeds and the travel times are as before.
+- **Speed errors per trip** (`count_speed_errors`): one row per trip that ran,
+  with the segments whose speed could be checked (`n_speeds`), those over the
+  limit, and the proportion. It counts exactly the speeds the variability
+  table checked.
+- **Corridor** (`calculate_corridor_speed`): a pattern's first timepoint to
+  its last, one run per trip that served both. A skip at either end leaves
+  the run out (there is no departure or arrival to bound it); skips in
+  between are ignored, and a detour off the pattern in between leaves it out.
+  Canceled, partial (each bus of a multi-bus trip) and non-`In service` trips
+  ran no corridor. The run goes whole to the day part, or with
+  `group_by="hour"` the clock hour (0-23), of its departure from the first
+  timepoint. Travel time percentiles, variability, speeds and errors are as
+  for segments. A pattern and group some bus left the first timepoint in
+  keeps its row even if no run was measured.
 - **Arrival, not departure.** Headways and on-time performance read
   `actual_arrival_time` against `schedule_arrival_time`. A bus can be held at
   a timepoint, or stand at the end of the line, so its departure says little
@@ -192,6 +239,7 @@ from a different time, chosen for what it measures:
 | metric | day part from | split across a boundary | why |
 | --- | --- | --- | --- |
 | travel time | actual departure from the segment's first timepoint | no: the whole travel time goes to one day part | it measures the conditions a run met, which are those of when it really ran; a run is one observation of one bus, so it is not split |
+| corridor travel time and speed | actual departure from the pattern's first timepoint (or its clock hour) | no: the whole run goes to one group | as for segments: one run of one bus, in the traffic it left into |
 | expected wait | actual arrivals (scheduled gaps: scheduled arrivals) | yes, by the time each gap covers (or, with `gap_day_part="start"`, no: the whole gap goes to the day part it opens in) | it measures riders' time, which passes on the real clock |
 | on-time performance | scheduled arrival at the timepoint | no | a bus is judged in the day part it was due in |
 
@@ -202,7 +250,8 @@ two tables need not describe the same buses.
 A table joining the metrics by day part mixes these clocks.
 
 The tests are `test_travel_time_variability.py`, `test_expected_wait.py` and
-`test_on_time_performance.py`, ported from the subtask's. Each metric takes the
+`test_on_time_performance.py`, ported from the subtask's, plus
+`test_corridor_speed.py` and `test_speed_errors.py`. Each metric takes the
 `TidesTables` pair; `conftest.py` loads a scenario as one.
 
 ## Regenerating
