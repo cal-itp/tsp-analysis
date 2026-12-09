@@ -49,6 +49,7 @@ from google.cloud import bigquery
 from converters import apc_samtrans, warehouse_gtfs
 from converters.schema import IN_SERVICE, write_parquet
 from converters.timepoints import attach_timepoints, read_timepoints
+from utils.storage import open_file
 
 PROJECT = "cal-itp-data-infra"
 
@@ -213,8 +214,10 @@ def main(argv: list[str] | None = None) -> None:
 
     output = args.output.rstrip("/")
     write_parquet(tables, output)
-    shapes.to_parquet(f"{output}/shapes.parquet", index=False)
-    stops.to_parquet(f"{output}/stops.parquet", index=False)
+    with open_file(f"{output}/shapes.parquet", "wb") as file:
+        shapes.to_parquet(file, index=False)
+    with open_file(f"{output}/stops.parquet", "wb") as file:
+        stops.to_parquet(file, index=False)
     dropped.to_csv(f"{output}/dropped_trips.csv", index=False)
     print(f"wrote {output}/{{stop_visits,trips_performed,shapes,stops}}.parquet "
           f"and dropped_trips.csv\n")

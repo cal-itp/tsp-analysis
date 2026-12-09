@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     import folium
 
 from utils.geometry import PROJECTED_CRS, places_along
+from utils.storage import open_file
 
 MAP_CRS = "EPSG:4326"
 
@@ -55,8 +56,10 @@ def read_geometry(directory: str) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame]:
         ``stop_name``, ``geometry``), both in EPSG:4326.
     """
     directory = directory.rstrip("/")
-    shapes = gpd.read_parquet(f"{directory}/shapes.parquet").to_crs(MAP_CRS)
-    stops = gpd.read_parquet(f"{directory}/stops.parquet").to_crs(MAP_CRS)
+    with open_file(f"{directory}/shapes.parquet") as file:
+        shapes = gpd.read_parquet(file).to_crs(MAP_CRS)
+    with open_file(f"{directory}/stops.parquet") as file:
+        stops = gpd.read_parquet(file).to_crs(MAP_CRS)
     shapes = shapes.drop_duplicates("pattern_id")[["pattern_id", "geometry"]]
     stops = stops.drop_duplicates("stop_id")[["stop_id", "stop_name", "geometry"]]
     return shapes.reset_index(drop=True), stops.reset_index(drop=True)
