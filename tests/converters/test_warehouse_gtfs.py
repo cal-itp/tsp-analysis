@@ -294,6 +294,16 @@ class TestAttachPatterns:
             assert pd.isna(pattern_of(frame, "2927061")).all()
         assert pd.isna(scheduled_of(attached.trips_performed, "2927061")).all()
 
+    def test_an_unmatched_trip_is_added(self, tables):
+        attached = attach(
+            tables, trip_pattern_rows(("2025-09-02", "4001100", "shape-ecr"))
+        )
+        validate_tables(attached)
+        trips = attached.trips_performed
+        relationship = trips.set_index("trip_id_performed")["schedule_relationship"]
+        assert set(relationship.loc[["2927061"]]) == {"Added"}
+        assert set(relationship.loc[["4001100"]]) == {"Scheduled"}
+
     def test_a_deadhead_trip_gets_no_pattern(self, tables):
         # the APC converter emits no deadhead trips, but TIDES has them: one
         # gets no pattern even if the schedule happens to list its number
@@ -310,12 +320,15 @@ class TestAttachPatterns:
         )
         assert pd.isna(pattern_of(attached.trips_performed, "2927061")).all()
         assert pd.isna(scheduled_of(attached.trips_performed, "2927061")).all()
+        # and is not taken as added
+        deadhead = attached.trips_performed["trip_id_performed"] == "2927061"
+        assert attached.trips_performed.loc[deadhead, "schedule_relationship"].isna().all()
 
     def test_changes_nothing_else(self, tables):
         attached = attach(
             tables, trip_pattern_rows(("2025-09-02", "4001100", "shape-ecr"))
         )
-        filled = ["pattern_id", "trip_id_scheduled"]
+        filled = ["pattern_id", "trip_id_scheduled", "schedule_relationship"]
         for before, after in zip(tables, attached):
             pd.testing.assert_frame_equal(
                 after.drop(columns=filled, errors="ignore"),

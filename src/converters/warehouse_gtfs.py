@@ -13,7 +13,8 @@ its service date:
   for maps and for ``attach_distances``
 
 ``attach_patterns`` and ``attach_pattern_stops`` then fill those into the TIDES
-tables a source converter produced, and ``attach_canceled_trips`` adds the
+tables a source converter produced (marking a source trip the schedule lacks
+as added), and ``attach_canceled_trips`` adds the
 scheduled trips the source has no record of, as canceled.
 ``attach_distances`` fills each served visit's distance along the shape from
 the previous stop served.
@@ -57,6 +58,9 @@ MISSING = "Missing"
 # TIDES requires a vehicle on every performed trip, and a canceled one had
 # none. Any non-null value will do; this one says why
 CANCELED_VEHICLE_ID = "canceled"
+# an in-service trip in the source that the schedule does not have: TIDES
+# trips_performed "Added"
+ADDED = "Added"
 
 # bytes a single query may bill before BigQuery refuses it
 MAX_BYTES_BILLED = 20 * 1024**3
@@ -305,8 +309,10 @@ def attach_patterns(
 
     A performed trip matches a scheduled trip on (service_date, trip number =
     GTFS ``trip_short_name``), and takes its GTFS ``trip_id`` and pattern; its
-    stop visits take the pattern too. A trip the schedule does not have keeps a
-    null scheduled trip and pattern, as does every non-revenue trip.
+    stop visits take the pattern too. An in-service trip the schedule does not
+    have keeps a null scheduled trip and pattern, and its
+    ``schedule_relationship`` becomes "Added". Every non-revenue trip keeps a
+    null scheduled trip and pattern and its schedule relationship.
 
     Args:
         trip_numbers: each performed trip's trip number, one per row of
@@ -340,6 +346,8 @@ def attach_patterns(
     in_service = trips["trip_type"] == IN_SERVICE
     for column in ("trip_id_scheduled", "pattern_id"):
         trips[column] = trips[column].where(in_service)
+    added = in_service & trips["trip_id_scheduled"].isna()
+    trips["schedule_relationship"] = trips["schedule_relationship"].mask(added, ADDED)
     trips = TRIPS_PERFORMED.conform(trips)
 
     key = list(TRIP_KEY)

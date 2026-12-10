@@ -114,6 +114,8 @@ def summarise(tables, shapes, stops) -> None:
     print(f"performed trips: {len(trips):,} ({in_service.sum():,} in service, "
           f"{(~in_service & ~canceled).sum():,} deadhead)")
     print(f"in-service trips matched to a GTFS pattern: {matched.mean():.1%} ({matched.sum():,} of {len(matched):,})")
+    added = (trips["schedule_relationship"] == warehouse_gtfs.ADDED).sum()
+    print(f"in-service trips not in the schedule, marked added: {added:,}")
     scheduled = matched.sum() + canceled.sum()
     print(f"scheduled trips with no APC record, added as canceled: {canceled.sum():,} "
           f"of {scheduled:,} ({canceled.sum() / scheduled if scheduled else 0:.1%})")
