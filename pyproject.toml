@@ -45,7 +45,7 @@ build-backend = "hatchling.build"
 packages = ["src/converters", "src/metrics", "src/utils"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "tests_new"]
 # the test packages share names with the source packages (tests/converters,
 # src/converters), so import tests without putting their directories on sys.path
 addopts = "--import-mode=importlib"

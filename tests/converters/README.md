@@ -74,8 +74,8 @@ Rules these fixtures pin down, from what the full September extract shows:
   is a trip with no record at all (see "Trips with no record"). A scheduled
   trip run by several buses gets its leading stops on the bus that served its
   first stop and its trailing ones on the bus that served its last; the stops
-  between one bus's last record and the next one's first are not added, since
-  which bus passed them is unknown. A served stop that is not in `stop_times`
+  between one bus's last record and the next one's first go to the next bus
+  as skipped, so every scheduled stop has a visit on exactly one bus. A served stop that is not in `stop_times`
   keeps its time order with a null `scheduled_stop_sequence`. In a loop,
   repeat visits to a stop match its occurrences in order.
 - **Trips with no record.** About 1 in 20 scheduled ECR trips has no APC record
@@ -96,6 +96,11 @@ Rules these fixtures pin down, from what the full September extract shows:
     placeholder `canceled`
   - `stop_visits`: one per scheduled stop, `schedule_relationship` `Missing`,
     GTFS scheduled times, no actual times, `trip_stop_sequence` 1..n
+- **Trips the schedule lacks.** The reverse case: an in-service APC trip whose
+  trip number has no GTFS trip on its service date. `attach_patterns` leaves
+  its `trip_id_scheduled` and pattern null and sets its
+  `schedule_relationship` to `Added`, so `Scheduled` means a trip matched to
+  the schedule. Deadhead trips are left as they were.
 - **Several vehicles on one trip** (about 1,000 trip/dates). Each vehicle is its
   own performed trip, `<ext_trip_id>-<vehicle_id>`. All of them get the same
   `trip_id_scheduled`.

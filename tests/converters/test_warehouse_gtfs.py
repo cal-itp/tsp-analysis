@@ -800,8 +800,8 @@ class TestAttachPatternStops:
 
     def test_a_trip_run_by_several_buses_is_extended_by_its_ends(self):
         # t1-a served s2 and s3, then t1-b took over at s5. The scheduled
-        # trip's leading s1 goes to t1-a, its trailing s6 to t1-b. Nobody
-        # knows which bus passed s4 at the handover, so it is not added
+        # trip's leading s1 goes to t1-a, its trailing s6 to t1-b. s4, at the
+        # handover, goes to the bus that took over: t1-b
         tables = make_tables(
             {"t1-a": ("p1", "In service"), "t1-b": ("p1", "In service")},
             [("t1-a", "s2", 0), ("t1-a", "s3", 4), ("t1-b", "s5", 8)],
@@ -814,8 +814,8 @@ class TestAttachPatternStops:
         attached = attach_pattern_stops(tables, trip_stop_rows({"t1": PATTERN}))
         validate_tables(attached)
         assert run(attached, "t1-a")["stop_id"].tolist() == ["s1", "s2", "s3"]
-        assert run(attached, "t1-b")["stop_id"].tolist() == ["s5", "s6"]
-        assert run(attached, "t1-b")["trip_stop_sequence"].tolist() == [1, 2]
+        assert run(attached, "t1-b")["stop_id"].tolist() == ["s4", "s5", "s6"]
+        assert run(attached, "t1-b")["trip_stop_sequence"].tolist() == [1, 2, 3]
 
     def test_trips_without_a_pattern_are_left_alone(self):
         tables = make_tables(
