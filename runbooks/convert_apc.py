@@ -46,9 +46,9 @@ import fsspec
 import pandas as pd
 from google.cloud import bigquery
 
-from converters import apc_samtrans, warehouse_gtfs
+from converters import apc_samtrans, pipeline, warehouse_gtfs
 from converters.schema import IN_SERVICE, write_parquet
-from converters.timepoints import attach_timepoints, read_timepoints
+from converters.timepoints import read_timepoints
 from utils.storage import open_file
 
 PROJECT = "cal-itp-data-infra"
@@ -166,53 +166,24 @@ def main(argv: list[str] | None = None) -> None:
     dates = parse_dates(args.dates) if args.dates else None
     paths = expand(args.apc)
     print(f"reading {len(paths)} APC file(s): {', '.join(paths)}")
-    # the route is kept record by record (current_route_id), before trips are built
-    tables, dropped = apc_samtrans.convert_with_report(
-        apc_samtrans.read_extract(paths), route=args.route
+    raw = apc_samtrans.read_extract(paths)
+    timepoints = read_timepoints(args.timepoints) if args.timepoints else None
+    print("converting, and querying the warehouse for patterns, stops and shapes")
+    converted = pipeline.convert_apc(
+        raw,
+        bigquery.Client(project=args.project),
+        feed_name=args.gtfs_feed,
+        route=args.route,
+        service_dates=dates,
+        timepoints=timepoints,
     )
-    if args.route:
-        print(f"kept route {args.route}: {len(tables.trips_performed):,} performed trips")
+    tables, shapes, stops, dropped = converted[:4]
     if dates:
-        # every file is still read, since a trip can continue into the next file
-        tables = apc_samtrans.filter_dates(tables, dates)
-        dropped = dropped.loc[dropped["service_date"].isin(dates)]
         found = set(tables.trips_performed["service_date"])
-        print(f"kept {len(found)} of {len(dates)} requested service date(s): "
-              f"{len(tables.trips_performed):,} performed trips")
         if missing := [str(d) for d in dates if d not in found]:
             print(f"warning: no trips on {', '.join(missing)}")
     if tables.trips_performed.empty:
         sys.exit("no trips to convert")
-
-    trips = tables.trips_performed
-    service_dates = trips["service_date"].unique()
-    trip_numbers = apc_samtrans.trip_numbers(trips)
-    in_service = trip_numbers[trips["trip_type"] == IN_SERVICE].unique()
-    client = bigquery.Client(project=args.project)
-    lookup = dict(client=client, feed_name=args.gtfs_feed, service_dates=service_dates)
-
-    print("querying the warehouse for patterns and scheduled stops")
-    # every trip on the APC trips' routes, so the ones it has no record of can
-    # be added as canceled
-    trip_patterns = warehouse_gtfs.get_trip_patterns(
-        **lookup, trip_short_names=in_service, whole_routes=True
-    )
-    tables = warehouse_gtfs.attach_patterns(tables, trip_patterns, trip_numbers)
-    # stops for every scheduled trip on the routes: the recorded ones and the
-    # canceled ones alike, in the one query
-    trip_stops = warehouse_gtfs.get_trip_stops(
-        **lookup, trip_ids=trip_patterns["trip_id"].dropna().unique()
-    )
-    tables = warehouse_gtfs.attach_pattern_stops(tables, trip_stops)
-    tables = warehouse_gtfs.attach_canceled_trips(tables, trip_patterns, trip_stops, trip_numbers)
-    if args.timepoints:
-        tables = attach_timepoints(tables, read_timepoints(args.timepoints))
-
-    pattern_ids = tables.trips_performed["pattern_id"].dropna().unique()
-    shapes = warehouse_gtfs.get_shapes(**lookup, pattern_ids=pattern_ids)
-    stops = warehouse_gtfs.get_stops(**lookup, stop_ids=tables.stop_visits["stop_id"].unique())
-    # distance along the shape from each served stop to the previous one
-    tables = warehouse_gtfs.attach_distances(tables, trip_patterns, shapes, stops)
 
     output = args.output.rstrip("/")
     write_parquet(tables, output)

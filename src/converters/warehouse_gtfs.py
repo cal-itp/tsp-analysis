@@ -59,7 +59,7 @@ MISSING = "Missing"
 # none. Any non-null value will do; this one says why
 CANCELED_VEHICLE_ID = "canceled"
 # an in-service trip in the source that the schedule does not have: TIDES
-# trips_performed "Added"
+# trips_performed "Added", and stop visits "Added"
 ADDED = "Added"
 
 # bytes a single query may bill before BigQuery refuses it
@@ -311,7 +311,8 @@ def attach_patterns(
     GTFS ``trip_short_name``), and takes its GTFS ``trip_id`` and pattern; its
     stop visits take the pattern too. An in-service trip the schedule does not
     have keeps a null scheduled trip and pattern, and its
-    ``schedule_relationship`` becomes "Added". Every non-revenue trip keeps a
+    ``schedule_relationship`` becomes "Added", as does each of its stop
+    visits'. Every non-revenue trip keeps a
     null scheduled trip and pattern and its schedule relationship.
 
     Args:
@@ -352,8 +353,18 @@ def attach_patterns(
 
     key = list(TRIP_KEY)
     visits = tables.stop_visits.drop(columns="pattern_id").merge(
-        trips[key + ["pattern_id"]], on=key, how="left", validate="many_to_one"
+        trips[key + ["pattern_id", "schedule_relationship"]].rename(
+            columns={"schedule_relationship": "trip_relationship"}
+        ),
+        on=key,
+        how="left",
+        validate="many_to_one",
     )
+    # every visit of an added trip is one the schedule does not have
+    visits["schedule_relationship"] = visits["schedule_relationship"].mask(
+        visits["trip_relationship"] == ADDED, ADDED
+    )
+    visits = visits.drop(columns="trip_relationship")
     return TidesTables(STOP_VISITS.conform(visits), trips)
 
 
