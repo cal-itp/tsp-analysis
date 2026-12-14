@@ -414,8 +414,9 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
       from part way along most likely had its APC off at the start. A
       scheduled trip run by several buses gets its leading stops on the bus
       that served its first stop and its trailing stops on the one that
-      served its last; the stops between one bus's last and the next one's
-      first are not added, since which bus passed them is unknown
+      served its last. The stops between one bus's last and the next one's
+      first go to the next bus, so every scheduled stop of the trip has a
+      visit on exactly one of its buses
     - ``trip_stop_sequence`` is renumbered over served and skipped visits. A
       skipped stop sits just before the next served stop that is on the
       pattern, and a trailing one after the trip's last visit
@@ -455,23 +456,31 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
 
     on_pattern = served.loc[served["scheduled_stop_sequence"].notna()]
     span = on_pattern.groupby(key)["scheduled_stop_sequence"].agg(["min", "max"]).reset_index()
-    # the scheduled trip's span over every bus that ran it, and which bus holds
-    # each end: that bus takes the stops beyond it
+    # the buses that ran one scheduled trip, in the order they took it over.
+    # Each takes the stops before its first served stop, back to the furthest
+    # stop an earlier bus reached (the first bus: back to the trip's start),
+    # and the bus that reached furthest takes the stops after it
+    # this is an arbitrary choice - made to ensure apc issues with vehicle swaps
+    # don't cloud metrics and to ensure a simple "one stop time = one row" ruule
     trip = ["service_date", "trip_id_scheduled"]
-    ends = span.merge(trips, on=key)
-    first_bus = ends.sort_values(trip + ["min", "trip_id_performed"]).drop_duplicates(trip)
+    ends = span.merge(trips, on=key).sort_values(trip + ["min", "trip_id_performed"])
+    ends["after"] = (
+        ends.groupby(trip)["max"].cummax().groupby([ends[c] for c in trip]).shift()
+    )
     last_bus = ends.sort_values(trip + ["max", "trip_id_performed"]).drop_duplicates(trip, keep="last")
-    span = span.assign(
-        leads=pd.MultiIndex.from_frame(span[key]).isin(pd.MultiIndex.from_frame(first_bus[key])),
-        trails=pd.MultiIndex.from_frame(span[key]).isin(pd.MultiIndex.from_frame(last_bus[key])),
+    span = span.merge(ends[key + ["after"]], on=key).assign(
+        trails=lambda s: pd.MultiIndex.from_frame(s[key]).isin(
+            pd.MultiIndex.from_frame(last_bus[key])
+        ),
     )
     matched = pd.MultiIndex.from_frame(on_pattern[key + ["scheduled_stop_sequence"]])
     gaps = plan.merge(span, on=key)
     sequence = gaps["scheduled_stop_sequence"]
+    after = gaps["after"].astype("float64").fillna(float("-inf"))
     gaps = gaps.loc[
         (
             ((sequence > gaps["min"]) & (sequence < gaps["max"]))
-            | ((sequence < gaps["min"]) & gaps["leads"])
+            | ((sequence < gaps["min"]) & (sequence.astype("float64") > after))
             | ((sequence > gaps["max"]) & gaps["trails"])
         )
         & ~pd.MultiIndex.from_frame(gaps[key + ["scheduled_stop_sequence"]]).isin(matched)
