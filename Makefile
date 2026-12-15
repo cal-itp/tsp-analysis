@@ -17,16 +17,11 @@ NAME  ?= ecr
 # service dates to keep: YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD; empty for all
 DATES ?=
 
-CONVERT = uv run python runbooks/convert_apc.py \
+CONVERT = uv run runbooks/convert_apc.py \
 	--apc "$(APC)" \
 	--timepoints "$(TIMEPOINTS)" \
 	$(if $(ROUTE),--route $(ROUTE)) \
 	$(if $(DATES),--dates $(DATES))
-
-.PHONY: help convert convert-local test
-
-help:
-	@sed -n '1,6p' Makefile
 
 ## convert to GCS: $(GCS_OUTPUT)/$(NAME)
 convert:
@@ -35,6 +30,10 @@ convert:
 ## convert to output/$(NAME), for local runs of the notebooks
 convert-local:
 	$(CONVERT) --output "output/$(NAME)"
+
+generate-test-data:
+	uv run --group test pytest --vcr-record=all -q tests/converters/
+	uv run --group test -m tests.data.generate
 
 test:
 	uv run --group test pytest
