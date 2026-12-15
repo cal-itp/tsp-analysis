@@ -1,7 +1,7 @@
 """On-time performance: how far off its schedule service arrived at timepoints.
 
-The rules, and the fixtures that pin them, are in ``tests/metrics/README.md``
-and ``tests/metrics/test_on_time_performance.py``. In short:
+The rules, and the evidence for them, are in ``docs/metric_rules.md``; the
+tests are in ``tests/metrics/test_on_time_performance.py``. In short:
 
 - the deviation is a bus's actual arrival at a timepoint less its scheduled
   arrival, late positive. Departure is never read
@@ -38,7 +38,7 @@ FLAGS = ["early", "late", "not_on_time"]
 class OnTimePerformance(NamedTuple):
     """On-time performance at both of its grains."""
 
-    by_stop: pd.DataFrame
+    by_stop: pd.DataFrame # TODO - is this used in output? if not, remove
     """One row per timepoint and day part: where along the line punctuality goes."""
 
     by_period: pd.DataFrame

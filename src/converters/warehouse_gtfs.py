@@ -647,7 +647,7 @@ def attach_distances(
     any stretch sum to its length to the metre. The distance is along the line
     between the stops' warehouse locations, not between where the bus was
     recorded: on ECR the two agree to a fraction of a percent per timepoint
-    segment (see ``tests/converters/README.md``, "Distance").
+    segment (see ``docs/converter_rules.md``, "Distance").
 
     Null distance: a trip's first served visit, ``Skipped`` and ``Missing``
     visits (the next served visit measures across them), trips with no

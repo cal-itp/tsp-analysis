@@ -3,7 +3,7 @@
 Day parts are hours of the clock: a time's day part is set by its clock hour,
 whatever service date it belongs to, so a trip of one service date running
 after midnight lands in Owl. Which time each metric reads differs; see
-``tests/metrics/README.md``, "Day parts".
+``docs/metric_rules.md``, "Day parts".
 """
 
 from __future__ import annotations

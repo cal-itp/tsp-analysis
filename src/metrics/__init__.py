@@ -16,7 +16,7 @@ its table(s), by stop on a pattern and day part:
 
 Only ``In service`` trips count, service dates are pooled, and no metric
 reports at a pattern's first stop. The rules each metric follows, and the
-real-data fixtures that pin them, are in ``tests/metrics/README.md``.
+evidence for them, are in ``docs/metric_rules.md``.
 """
 
 from metrics.day_parts import TIME_PERIOD_ORDER, TIME_PERIODS

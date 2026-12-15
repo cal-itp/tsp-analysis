@@ -1,9 +1,8 @@
 """Travel time and speed: per segment by day part, and corridor-wide.
 
-The rules, and the fixtures that pin them, are in ``tests/metrics/README.md``,
-``tests/metrics/test_travel_time_metrics.py``,
-``tests/metrics/test_corridor_speed.py`` and
-``tests/metrics/test_speed_errors.py``. In short:
+The rules, and the evidence for them, are in ``docs/metric_rules.md``; the
+tests are in ``tests/metrics/test_corridor_speed.py`` and
+``tests/metrics/test_timepoint_speeds.py``. In short:
 
 - a segment runs from one timepoint on a pattern to the next, and is
   reported at the timepoint it ends at. A trip's travel time on it is its actual

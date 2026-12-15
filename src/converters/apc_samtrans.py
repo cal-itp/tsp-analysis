@@ -1,7 +1,7 @@
 """SamTrans APC extract -> TIDES stop_visits and trips_performed.
 
 The extract has one record per door event (or location ping) per bus. See
-``tests/converters/README.md`` for the quirks behind each rule here; in short:
+``docs/converter_rules.md`` for the quirks behind each rule here; in short:
 
 - a record's trip is ``ext_trip_id`` on the service date in
   ``transit_date_time``. Records with ``ext_trip_id`` 0 belong to no trip and are

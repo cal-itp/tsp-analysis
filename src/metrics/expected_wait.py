@@ -1,7 +1,7 @@
 """Expected and excess wait: how long a rider turning up at random waits, by day part.
 
-The rules, and the fixtures that pin them, are in ``tests/metrics/README.md``
-and ``tests/metrics/test_expected_wait.py``. In short:
+The rules, and the evidence for them, are in ``docs/metric_rules.md``; the
+tests are in ``tests/metrics/test_expected_wait.py``. In short:
 
 - a headway is the gap between two buses' arrivals at a stop, within a service
   date and pattern. Visits at a stop are taken in scheduled-arrival order, and
