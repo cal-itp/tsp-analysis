@@ -1,9 +1,10 @@
 """TIDES trips_performed, from the converter run on the sample.
 
-The sample has 13 ECR trips the schedule knows (one of them, 4001014, run by
-two buses), one ECR trip renumbered to a number it does not (4009010, really
-4001010), ECR trips the extract leaves out, and one trip on route 250 (see
-``tests_new/README.md``).
+The sample has every ECR trip on 2025-09-02 from the start of service to
+about 08:30: 43 the schedule knows (one of them, 4001014, run by two buses)
+and one renumbered to a number it does not (4009010, really 4001010). It
+also has one trip on route 250, and two ECR trips on other service dates
+(see ``tests_new/README.md``).
 """
 
 from __future__ import annotations

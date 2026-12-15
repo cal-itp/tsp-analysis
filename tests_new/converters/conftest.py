@@ -45,12 +45,17 @@ def raw() -> pd.DataFrame:
 
 @pytest.fixture(scope="module")
 def raw_on_route(raw) -> pd.DataFrame:
-    """The sample's records on the route converted, parsed."""
+    """The sample's records on the route and service date converted, parsed.
+
+    A record's service date is its ``transit_date_time``, not its clock date:
+    4007125's records are all after midnight on 2025-09-02, but its service
+    date is 2025-09-01.
+    """
     records = raw.loc[raw["current_route_id"] == sample.ROUTE].copy()
     for column in ["open_date_time", "close_date_time", "transit_date_time"]:
         records[column] = pd.to_datetime(records[column])
     records["service_date"] = records["transit_date_time"].dt.date
-    return records
+    return records.loc[records["service_date"] == sample.SERVICE_DATE]
 
 
 @pytest.fixture(scope="module")
@@ -60,7 +65,7 @@ def timepoints() -> pd.DataFrame:
 
 @pytest.fixture(scope="module")
 def converted(request, vcr, raw, timepoints) -> ConvertedApc:
-    """The whole conversion of the sample, for route 400."""
+    """The whole conversion of the sample, for route 400 on 2025-09-02."""
     cassette = sample.CASSETTES / sample.CASSETTE
     record_mode = request.config.getoption("--vcr-record") or "once"
     recording = not cassette.exists() or record_mode in RECORDING_MODES
@@ -69,6 +74,7 @@ def converted(request, vcr, raw, timepoints) -> ConvertedApc:
             raw,
             sample.bigquery_client(recording=recording),
             route=sample.ROUTE,
+            service_dates=[sample.SERVICE_DATE],
             timepoints=timepoints,
         )
 

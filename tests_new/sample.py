@@ -10,6 +10,7 @@ traffic in ``converters/cassettes/``, so the two halves always agree.
 
 from __future__ import annotations
 
+import datetime
 import json
 from pathlib import Path
 
@@ -32,6 +33,11 @@ PROJECT = "cal-itp-data-infra"
 ROUTE = "400"
 # a route no record in the sample is on
 NO_SUCH_ROUTE = "999"
+# the service date the sample is converted for. The sample also has trips on
+# other service dates (4001001 on 2025-09-03, and 4007125 of 2025-09-01,
+# whose records all fall after midnight, on 2025-09-02's clock), which the
+# converter's date filter must leave out
+SERVICE_DATE = datetime.date(2025, 9, 2)
 
 DATETIME_COLUMNS = [
     "schedule_arrival_time",
