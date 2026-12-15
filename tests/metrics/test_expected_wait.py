@@ -24,7 +24,7 @@ class TestExpectedWait:
         # Get trips that ran
         trips = tables.trips_performed
         ran = trips.loc[trips["schedule_relationship"].isin(["Scheduled", "Canceled"])]
-        # Get # trips that ran per pattern_id, 
+        # Get # trips that ran per pattern_id,
         # filtered for patterns that run more than once on the test dataset
         repeated = ran["pattern_id"].value_counts()
         repeated = set(repeated.index[repeated > 1])
@@ -38,7 +38,9 @@ class TestExpectedWait:
             # stops on pattern
             stops = pattern_stops.loc[pattern_stops["pattern_id"] == pattern]
             # stop sequences on pattern except the first one
-            but_first = set(stops["scheduled_stop_sequence"]) - {stops["scheduled_stop_sequence"].min()}
+            but_first = set(stops["scheduled_stop_sequence"]) - {
+                stops["scheduled_stop_sequence"].min()
+            }
             # stop seqence expected wait results on pattern
             reported = expected_wait.loc[
                 expected_wait["pattern_id"] == pattern, "scheduled_stop_sequence"
@@ -63,7 +65,7 @@ class TestExpectedWait:
           4001021   06:44:07   06:43:35
           4001023   06:56:07   (skipped)
           4001025   07:06:07   (skipped, AM Peak: ends the scheduled gap across 07:00)
-        We remove headways that cross a skipped stop arrival, leaving the five from 4001009 to 4001021, 
+        We remove headways that cross a skipped stop arrival, leaving the five from 4001009 to 4001021,
         with lengths of 881s, 898, 1069, 809, 823 (sum 4480, sum H^2 4057136), in order. Therefore
         Actual expected wait = sum(headways)^2 / (2*sum(headways)) = 4057136 / (2 * 4480)
         Scheduled: no skips

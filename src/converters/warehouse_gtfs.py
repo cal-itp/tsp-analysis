@@ -96,7 +96,7 @@ def _sql_strings(values: Iterable) -> str:
     return rendered or "null"
 
 
-TEMPLATES = Environment(
+TEMPLATES = Environment(  # nosec b701
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
     undefined=StrictUndefined,
     keep_trailing_newline=True,
@@ -171,7 +171,9 @@ def get_trip_patterns(
         numbers, and with ``whole_routes`` the rest of their routes' trips. A
         trip number the schedule does not have is absent.
     """
-    versions = get_feed_versions(client, feed_name=feed_name, service_dates=service_dates)
+    versions = get_feed_versions(
+        client, feed_name=feed_name, service_dates=service_dates
+    )
     patterns = _query(
         client,
         "trip_patterns.sql",
@@ -185,16 +187,20 @@ def get_trip_patterns(
     patterns = patterns.merge(
         versions[["service_date", "feed_key"]], on=["service_date", "feed_key"]
     )
-    return patterns[TRIP_PATTERN_COLUMNS].astype(
-        {
-            "trip_short_name": "string",
-            "trip_id": "string",
-            "pattern_id": "string",
-            "route_id": "string",
-            "direction_id": "Int64",
-            "feed_key": "string",
-        }
-    ).reset_index(drop=True)
+    return (
+        patterns[TRIP_PATTERN_COLUMNS]
+        .astype(
+            {
+                "trip_short_name": "string",
+                "trip_id": "string",
+                "pattern_id": "string",
+                "route_id": "string",
+                "direction_id": "Int64",
+                "feed_key": "string",
+            }
+        )
+        .reset_index(drop=True)
+    )
 
 
 def get_trip_stops(
@@ -214,7 +220,9 @@ def get_trip_stops(
         seconds from midnight on the service date, past 86400 for a trip
         that runs after midnight.
     """
-    versions = get_feed_versions(client, feed_name=feed_name, service_dates=service_dates)
+    versions = get_feed_versions(
+        client, feed_name=feed_name, service_dates=service_dates
+    )
     stops = _query(
         client,
         "trip_stops.sql",
@@ -227,15 +235,19 @@ def get_trip_stops(
         trip_ids=trip_ids,
     )
     stops["service_date"] = _as_date(stops["service_date"])
-    return stops[TRIP_STOP_COLUMNS].astype(
-        {
-            "trip_id": "string",
-            "stop_id": "string",
-            "scheduled_stop_sequence": "Int64",
-            "scheduled_arrival_sec": "Int64",
-            "scheduled_departure_sec": "Int64",
-        }
-    ).reset_index(drop=True)
+    return (
+        stops[TRIP_STOP_COLUMNS]
+        .astype(
+            {
+                "trip_id": "string",
+                "stop_id": "string",
+                "scheduled_stop_sequence": "Int64",
+                "scheduled_arrival_sec": "Int64",
+                "scheduled_departure_sec": "Int64",
+            }
+        )
+        .reset_index(drop=True)
+    )
 
 
 def _linestring(points) -> shapely.LineString:
@@ -254,7 +266,9 @@ def get_shapes(
     pattern_ids: Iterable[str],
 ) -> gpd.GeoDataFrame:
     """Each pattern's geometry: one row per pattern and feed version."""
-    versions = get_feed_versions(client, feed_name=feed_name, service_dates=service_dates)
+    versions = get_feed_versions(
+        client, feed_name=feed_name, service_dates=service_dates
+    )
     shapes = _query(
         client,
         "shapes.sql",
@@ -281,7 +295,9 @@ def get_stops(
     stop_ids: Iterable[str],
 ) -> gpd.GeoDataFrame:
     """Each stop's name and location, as of the latest service date it is on."""
-    versions = get_feed_versions(client, feed_name=feed_name, service_dates=service_dates)
+    versions = get_feed_versions(
+        client, feed_name=feed_name, service_dates=service_dates
+    )
     stops = _query(
         client,
         "stops.sql",
@@ -323,19 +339,25 @@ def attach_patterns(
     Raises:
         ValueError: if a trip number has more than one scheduled trip on a date.
     """
-    patterns = trip_patterns[["service_date", "trip_short_name", "trip_id", "pattern_id"]]
+    patterns = trip_patterns[
+        ["service_date", "trip_short_name", "trip_id", "pattern_id"]
+    ]
     # only the trip numbers the source has need be unambiguous: a route's other
     # trips (get_trip_patterns with whole_routes) are matched to nothing here
     recorded = pd.MultiIndex.from_arrays(
         [tables.trips_performed["service_date"], trip_numbers.to_numpy()]
     )
     patterns = patterns.loc[
-        pd.MultiIndex.from_frame(patterns[["service_date", "trip_short_name"]]).isin(recorded)
+        pd.MultiIndex.from_frame(patterns[["service_date", "trip_short_name"]]).isin(
+            recorded
+        )
     ]
     repeated = patterns.duplicated(["service_date", "trip_short_name"], keep=False)
     if repeated.any():
         numbers = sorted(patterns.loc[repeated, "trip_short_name"].unique())
-        raise ValueError(f"trip numbers with more than one scheduled trip on a date: {numbers}")
+        raise ValueError(
+            f"trip numbers with more than one scheduled trip on a date: {numbers}"
+        )
 
     performed = tables.trips_performed.drop(columns=["trip_id_scheduled", "pattern_id"])
     trips = performed.assign(trip_short_name=trip_numbers.to_numpy()).merge(
@@ -386,8 +408,14 @@ def _schedule_times(visits: pd.DataFrame) -> pd.DataFrame:
     midnight = pd.to_datetime(visits["service_date"].astype(str))
     for seconds_column, time_column in SCHEDULE_SECONDS.items():
         seconds = visits[seconds_column].astype("Float64")
-        gtfs = midnight + pd.to_timedelta(seconds.to_numpy("float64", na_value=float("nan")), unit="s")
-        current = visits[time_column] if time_column in visits else pd.Series(pd.NaT, index=visits.index)
+        gtfs = midnight + pd.to_timedelta(
+            seconds.to_numpy("float64", na_value=float("nan")), unit="s"
+        )
+        current = (
+            visits[time_column]
+            if time_column in visits
+            else pd.Series(pd.NaT, index=visits.index)
+        )
         visits[time_column] = gtfs.where(seconds.notna().to_numpy(), current)
     return visits.drop(columns=list(SCHEDULE_SECONDS))
 
@@ -439,7 +467,11 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
         pd.MultiIndex.from_frame(trips[key])
     )
     untouched = visits.loc[~in_scope]
-    served = visits.loc[in_scope].merge(trips, on=key).sort_values(key + ["trip_stop_sequence"])
+    served = (
+        visits.loc[in_scope]
+        .merge(trips, on=key)
+        .sort_values(key + ["trip_stop_sequence"])
+    )
 
     # nth visit of a stop on a trip <-> nth occurrence of the stop in its schedule
     served["occurrence"] = served.groupby(key + ["stop_id"]).cumcount()
@@ -448,14 +480,21 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
     plan["occurrence"] = plan.groupby(key + ["stop_id"]).cumcount()
 
     served = served.drop(columns="scheduled_stop_sequence").merge(
-        plan[key + ["stop_id", "occurrence", "scheduled_stop_sequence", *SCHEDULE_SECONDS]],
+        plan[
+            key
+            + ["stop_id", "occurrence", "scheduled_stop_sequence", *SCHEDULE_SECONDS]
+        ],
         on=key + ["stop_id", "occurrence"],
         how="left",
     )
     served["rank"] = served.groupby(key).cumcount()
 
     on_pattern = served.loc[served["scheduled_stop_sequence"].notna()]
-    span = on_pattern.groupby(key)["scheduled_stop_sequence"].agg(["min", "max"]).reset_index()
+    span = (
+        on_pattern.groupby(key)["scheduled_stop_sequence"]
+        .agg(["min", "max"])
+        .reset_index()
+    )
     # the buses that ran one scheduled trip, in the order they took it over.
     # Each takes the stops before its first served stop, back to the furthest
     # stop an earlier bus reached (the first bus: back to the trip's start),
@@ -467,7 +506,9 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
     ends["after"] = (
         ends.groupby(trip)["max"].cummax().groupby([ends[c] for c in trip]).shift()
     )
-    last_bus = ends.sort_values(trip + ["max", "trip_id_performed"]).drop_duplicates(trip, keep="last")
+    last_bus = ends.sort_values(trip + ["max", "trip_id_performed"]).drop_duplicates(
+        trip, keep="last"
+    )
     span = span.merge(ends[key + ["after"]], on=key).assign(
         trails=lambda s: pd.MultiIndex.from_frame(s[key]).isin(
             pd.MultiIndex.from_frame(last_bus[key])
@@ -483,7 +524,9 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
             | ((sequence < gaps["min"]) & (sequence.astype("float64") > after))
             | ((sequence > gaps["max"]) & gaps["trails"])
         )
-        & ~pd.MultiIndex.from_frame(gaps[key + ["scheduled_stop_sequence"]]).isin(matched)
+        & ~pd.MultiIndex.from_frame(gaps[key + ["scheduled_stop_sequence"]]).isin(
+            matched
+        )
     ]
 
     # each skipped stop goes just before the next served stop on the pattern
@@ -491,7 +534,9 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
         "scheduled_stop_sequence"
     )
     gaps = pd.merge_asof(
-        gaps.sort_values("scheduled_stop_sequence").astype({"scheduled_stop_sequence": "int64"}),
+        gaps.sort_values("scheduled_stop_sequence").astype(
+            {"scheduled_stop_sequence": "int64"}
+        ),
         following.astype({"scheduled_stop_sequence": "int64"}),
         on="scheduled_stop_sequence",
         by=key,
@@ -521,8 +566,12 @@ def attach_pattern_stops(tables: TidesTables, trip_stops: pd.DataFrame) -> Tides
 
     served["order"] = 1
     skipped["order"] = 0
-    placed = served if skipped.empty else pd.concat([served, skipped], ignore_index=True)
-    placed = placed.sort_values(key + ["rank", "order", "scheduled_stop_sequence"], kind="stable")
+    placed = (
+        served if skipped.empty else pd.concat([served, skipped], ignore_index=True)
+    )
+    placed = placed.sort_values(
+        key + ["rank", "order", "scheduled_stop_sequence"], kind="stable"
+    )
     placed["trip_stop_sequence"] = placed.groupby(key).cumcount() + 1
     placed = _schedule_times(placed)
 
@@ -568,23 +617,31 @@ def attach_canceled_trips(
             ``apc_samtrans.trip_numbers``).
     """
     trips = tables.trips_performed
-    recorded = pd.MultiIndex.from_arrays([trips["service_date"], trip_numbers.to_numpy()])
+    recorded = pd.MultiIndex.from_arrays(
+        [trips["service_date"], trip_numbers.to_numpy()]
+    )
     scheduled = trip_patterns.loc[trip_patterns["trip_short_name"].notna()]
     scheduled = scheduled.loc[
-        ~pd.MultiIndex.from_frame(scheduled[["service_date", "trip_short_name"]]).isin(recorded)
+        ~pd.MultiIndex.from_frame(scheduled[["service_date", "trip_short_name"]]).isin(
+            recorded
+        )
     ]
 
-    stops = scheduled[["service_date", "trip_id", "trip_short_name", "pattern_id"]].merge(
-        trip_stops, on=["service_date", "trip_id"]
-    )
+    stops = scheduled[
+        ["service_date", "trip_id", "trip_short_name", "pattern_id"]
+    ].merge(trip_stops, on=["service_date", "trip_id"])
     stops = _schedule_times(stops)
     actual = tables.stop_visits[["actual_arrival_time", "actual_departure_time"]]
     covered_from, covered_to = actual.min().min(), actual.max().max()
     span = stops.groupby(["service_date", "trip_id"]).agg(
         start=("schedule_departure_time", "min"), end=("schedule_arrival_time", "max")
     )
-    inside = span.loc[(span["start"] >= covered_from) & (span["end"] <= covered_to)].index
-    stops = stops.loc[pd.MultiIndex.from_frame(stops[["service_date", "trip_id"]]).isin(inside)]
+    inside = span.loc[
+        (span["start"] >= covered_from) & (span["end"] <= covered_to)
+    ].index
+    stops = stops.loc[
+        pd.MultiIndex.from_frame(stops[["service_date", "trip_id"]]).isin(inside)
+    ]
     if stops.empty:
         return tables
 
@@ -595,7 +652,9 @@ def attach_canceled_trips(
         ~shared, names["trip_short_name"] + "-" + names["trip_id"]
     )
     stops = stops.merge(names, on=["service_date", "trip_id", "trip_short_name"])
-    stops = stops.sort_values(["service_date", "trip_id_performed", "scheduled_stop_sequence"])
+    stops = stops.sort_values(
+        ["service_date", "trip_id_performed", "scheduled_stop_sequence"]
+    )
 
     canceled_trips = (
         stops[["service_date", "trip_id_performed", "trip_id", "pattern_id"]]
@@ -622,11 +681,15 @@ def attach_canceled_trips(
     stop_visits = pd.concat(
         [
             tables.stop_visits,
-            STOP_VISITS.conform(canceled_visits.reindex(columns=tables.stop_visits.columns)),
+            STOP_VISITS.conform(
+                canceled_visits.reindex(columns=tables.stop_visits.columns)
+            ),
         ],
         ignore_index=True,
     )
-    return TidesTables(STOP_VISITS.conform(stop_visits), TRIPS_PERFORMED.conform(trips_performed))
+    return TidesTables(
+        STOP_VISITS.conform(stop_visits), TRIPS_PERFORMED.conform(trips_performed)
+    )
 
 
 def attach_distances(
@@ -661,21 +724,23 @@ def attach_distances(
     """
     key = list(TRIP_KEY)
     visits = tables.stop_visits
-    feeds = (
-        tables.trips_performed[key + ["trip_id_scheduled"]]
-        .merge(
-            trip_patterns[["service_date", "trip_id", "feed_key"]].drop_duplicates(
-                ["service_date", "trip_id"]
-            ),
-            left_on=["service_date", "trip_id_scheduled"],
-            right_on=["service_date", "trip_id"],
-        )[key + ["feed_key"]]
-    )
+    feeds = tables.trips_performed[key + ["trip_id_scheduled"]].merge(
+        trip_patterns[["service_date", "trip_id", "feed_key"]].drop_duplicates(
+            ["service_date", "trip_id"]
+        ),
+        left_on=["service_date", "trip_id_scheduled"],
+        right_on=["service_date", "trip_id"],
+    )[key + ["feed_key"]]
     placed = visits.reset_index().merge(feeds, on=key, how="left")
 
     lines = shapes.to_crs(PROJECTED_CRS).drop_duplicates(["pattern_id", "feed_key"])
     lines = lines.set_index(["pattern_id", "feed_key"]).geometry
-    points = stops.to_crs(PROJECTED_CRS).drop_duplicates("stop_id").set_index("stop_id").geometry
+    points = (
+        stops.to_crs(PROJECTED_CRS)
+        .drop_duplicates("stop_id")
+        .set_index("stop_id")
+        .geometry
+    )
 
     # every stop of each pattern and feed version, in pattern order, placed once
     pattern_stops = (

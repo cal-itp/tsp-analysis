@@ -16,22 +16,30 @@ def on_time_performance(tables) -> OnTimePerformance:
 
 
 class TestOnTimePerformance:
-    def test_one_row_per_timepoint_but_the_first(self, on_time_performance, pattern_stops, tables):
+    def test_one_row_per_timepoint_but_the_first(
+        self, on_time_performance, pattern_stops, tables
+    ):
         """Check there is one entry per timepoint, except the first"""
         by_stop = on_time_performance.by_stop
         assert not by_stop.duplicated(
             ["pattern_id", "scheduled_stop_sequence", "time_period"]
         ).any()
         trips = tables.trips_performed
-        ran = set(trips.loc[trips["schedule_relationship"] == "Scheduled", "pattern_id"].dropna())
+        ran = set(
+            trips.loc[
+                trips["schedule_relationship"] == "Scheduled", "pattern_id"
+            ].dropna()
+        )
         timepoints = pattern_stops.loc[
             pattern_stops["timepoint"].eq(True) & pattern_stops["pattern_id"].isin(ran)
         ]
-        first = timepoints.groupby("pattern_id")["scheduled_stop_sequence"].transform("min")
-        expected = timepoints.loc[timepoints["scheduled_stop_sequence"] != first]
-        assert set(zip(by_stop["pattern_id"], by_stop["scheduled_stop_sequence"])) == set(
-            zip(expected["pattern_id"], expected["scheduled_stop_sequence"])
+        first = timepoints.groupby("pattern_id")["scheduled_stop_sequence"].transform(
+            "min"
         )
+        expected = timepoints.loc[timepoints["scheduled_stop_sequence"] != first]
+        assert set(
+            zip(by_stop["pattern_id"], by_stop["scheduled_stop_sequence"])
+        ) == set(zip(expected["pattern_id"], expected["scheduled_stop_sequence"]))
 
     def test_representative_case(self, on_time_performance):
         """

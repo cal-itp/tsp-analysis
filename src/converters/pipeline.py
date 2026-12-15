@@ -41,7 +41,9 @@ class ConvertedApc(NamedTuple):
 
 def _empty_geo(columns: list[str]) -> gpd.GeoDataFrame:
     frame = pd.DataFrame({column: pd.Series(dtype="string") for column in columns})
-    return gpd.GeoDataFrame(frame, geometry=gpd.GeoSeries([], dtype="geometry", crs=4326))
+    return gpd.GeoDataFrame(
+        frame, geometry=gpd.GeoSeries([], dtype="geometry", crs=4326)
+    )
 
 
 def convert_apc(
@@ -98,13 +100,17 @@ def convert_apc(
         **lookup, trip_ids=trip_patterns["trip_id"].dropna().unique()
     )
     tables = warehouse_gtfs.attach_pattern_stops(tables, trip_stops)
-    tables = warehouse_gtfs.attach_canceled_trips(tables, trip_patterns, trip_stops, trip_numbers)
+    tables = warehouse_gtfs.attach_canceled_trips(
+        tables, trip_patterns, trip_stops, trip_numbers
+    )
     if timepoints is not None:
         tables = attach_timepoints(tables, timepoints)
 
     pattern_ids = tables.trips_performed["pattern_id"].dropna().unique()
     shapes = warehouse_gtfs.get_shapes(**lookup, pattern_ids=pattern_ids)
-    stops = warehouse_gtfs.get_stops(**lookup, stop_ids=tables.stop_visits["stop_id"].unique())
+    stops = warehouse_gtfs.get_stops(
+        **lookup, stop_ids=tables.stop_visits["stop_id"].unique()
+    )
     # distance along the shape from each served stop to the previous one
     tables = warehouse_gtfs.attach_distances(tables, trip_patterns, shapes, stops)
     return ConvertedApc(tables, shapes, stops, dropped, trip_patterns, trip_stops)

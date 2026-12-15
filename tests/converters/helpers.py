@@ -30,7 +30,9 @@ def gtfs_stop_times(converted: ConvertedApc) -> pd.DataFrame:
     """Every scheduled stop of every scheduled trip on the route that day:
     ``trip_stops`` with each trip's ``trip_short_name`` and ``pattern_id``."""
     return converted.trip_stops.merge(
-        converted.trip_patterns[["service_date", "trip_id", "trip_short_name", "pattern_id"]],
+        converted.trip_patterns[
+            ["service_date", "trip_id", "trip_short_name", "pattern_id"]
+        ],
         on=["service_date", "trip_id"],
     )
 

@@ -25,17 +25,23 @@ class TestShapes:
 
     def test_every_scheduled_stop_is_near_its_shape(self, shapes, converted):
         """Stops are within 20m of shape (in the test set, the biggest gap is 30m)"""
-        pattern_stops = gtfs_stop_times(converted)[["pattern_id", "stop_id"]].drop_duplicates()
+        pattern_stops = gtfs_stop_times(converted)[
+            ["pattern_id", "stop_id"]
+        ].drop_duplicates()
         points = converted.stops.to_crs(PROJECTED_CRS).set_index("stop_id").geometry
         lines = shapes.to_crs(PROJECTED_CRS).set_index("pattern_id").geometry
         offsets = pattern_stops.assign(
             offset=[
                 lines[pattern].distance(points[stop])
-                for pattern, stop in zip(pattern_stops["pattern_id"], pattern_stops["stop_id"])
+                for pattern, stop in zip(
+                    pattern_stops["pattern_id"], pattern_stops["stop_id"]
+                )
             ]
         )
         far = offsets.loc[offsets["offset"] > MAX_STOP_OFFSET_M]
-        assert far.empty, f"stops more than {MAX_STOP_OFFSET_M} m off their shape:\n{far}"
+        assert (
+            far.empty
+        ), f"stops more than {MAX_STOP_OFFSET_M} m off their shape:\n{far}"
 
     def test_no_trips_on_the_route_gives_empty_output(self, converted_no_route):
         """Bad route id = empty file"""

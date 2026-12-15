@@ -90,7 +90,9 @@ def calculate_expected_wait(
         ``n_headways`` 0 and NaN for everything measured.
     """
     if gap_day_part not in ("split", "start"):
-        raise ValueError(f'gap_day_part must be "split" or "start", not {gap_day_part!r}')
+        raise ValueError(
+            f'gap_day_part must be "split" or "start", not {gap_day_part!r}'
+        )
     visits = stop_visits(tables)
     visits = visits.loc[
         ~visits["first_stop"] & visits["schedule_arrival_time"].notna()

@@ -8,7 +8,7 @@ Needs the ``runbook`` dependency group only for :func:`layered_map` and
 :func:`basemap_parameters`.
 """
 
-# This is minimally checked LLM code, but it's low risk 
+# This is minimally checked LLM code, but it's low risk
 # and we plan to replace with the Caltrans maps app in #61
 
 
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import functools
 import warnings
-
 from typing import TYPE_CHECKING, Literal
 
 import geopandas as gpd
@@ -81,7 +80,9 @@ def pattern_stops(visits: pd.DataFrame, stops: gpd.GeoDataFrame) -> gpd.GeoDataF
         .any()
     )
     located = stops.merge(on_pattern, on="stop_id")
-    return located.sort_values(["pattern_id", "scheduled_stop_sequence"], ignore_index=True)
+    return located.sort_values(
+        ["pattern_id", "scheduled_stop_sequence"], ignore_index=True
+    )
 
 
 def line_segments(
@@ -212,8 +213,11 @@ def layered_map(
                 lines.explore(m=layer, color=ROUTE_COLOUR, tooltip=["pattern_id"])
         thin = sparse.loc[in_layer.index]
         if thin.any():
-            style = {**explore_kwds.get("style_kwds", {}), "color": SPARSE_COLOUR,
-                     "fillColor": SPARSE_COLOUR}
+            style = {
+                **explore_kwds.get("style_kwds", {}),
+                "color": SPARSE_COLOUR,
+                "fillColor": SPARSE_COLOUR,
+            }
             if in_layer.geom_type.str.contains("Line").any():
                 style["dashArray"] = "6 6"
             in_layer.loc[thin].explore(

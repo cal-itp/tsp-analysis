@@ -35,7 +35,9 @@ def stop_visits(converted) -> pd.DataFrame:
 @pytest.fixture(scope="module")
 def gtfs(converted) -> pd.DataFrame:
     stops = gtfs_stop_times(converted)
-    assert not stops.duplicated(GTFS_KEY).any(), "Duplicate arrivals found in test GTFS-schedule stop times. Likely indicates loop trips, which aren't handled properly for now"
+    assert not stops.duplicated(
+        GTFS_KEY
+    ).any(), "Duplicate arrivals found in test GTFS-schedule stop times. Likely indicates loop trips, which aren't handled properly for now"
     return stops
 
 
@@ -48,7 +50,9 @@ def apc(raw_on_route) -> pd.DataFrame:
     records = raw_on_route.loc[raw_on_route["bs_id"] != NO_STOP]
     # the converter keeps the last of a bus's records in a row at one stop;
     # the sample has none, so each record is one visit
-    assert not records.duplicated(APC_KEY).any(), "Duplicate arrivals found in test APC data. Likely indicates loop trips, which aren't handled properly for now"
+    assert not records.duplicated(
+        APC_KEY
+    ).any(), "Duplicate arrivals found in test APC data. Likely indicates loop trips, which aren't handled properly for now"
     return records
 
 
@@ -79,7 +83,9 @@ class TestStopVisits:
         # GTFS stop times of the trips in the output; trips outside the time
         # the sample covers are not (see test_trips_performed)
         trips = keys(stop_visits, ["service_date", "ext_trip_id"])
-        gtfs_on_trips = gtfs.loc[keys(gtfs, ["service_date", "trip_short_name"]).isin(trips)]
+        gtfs_on_trips = gtfs.loc[
+            keys(gtfs, ["service_date", "trip_short_name"]).isin(trips)
+        ]
         expected = set(keys(gtfs_on_trips, GTFS_KEY)) | set(keys(apc, APC_KEY))
         got = keys(stop_visits, VISIT_KEY)
         assert len(got) == len(expected)
@@ -173,7 +179,9 @@ class TestStopVisits:
         ]
         listed = pd.MultiIndex.from_frame(timepoints[["pattern_id", "stop_id"]])
         unlisted = on_listed_pattern.loc[
-            ~pd.MultiIndex.from_frame(on_listed_pattern[["pattern_id", "stop_id"]]).isin(listed)
+            ~pd.MultiIndex.from_frame(
+                on_listed_pattern[["pattern_id", "stop_id"]]
+            ).isin(listed)
         ]
         assert len(unlisted) > 0
         assert unlisted["timepoint"].eq(False).all()

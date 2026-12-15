@@ -79,10 +79,14 @@ def parse_dates(values: list[str]) -> list[datetime.date]:
             first = datetime.date.fromisoformat(start)
             last = datetime.date.fromisoformat(end) if sep else first
         except ValueError:
-            raise SystemExit(f"bad date {value!r}: use YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD")
+            raise SystemExit(
+                f"bad date {value!r}: use YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD"
+            )
         if last < first:
             raise SystemExit(f"bad date range {value!r}: end is before start")
-        dates.update(first + datetime.timedelta(days=n) for n in range((last - first).days + 1))
+        dates.update(
+            first + datetime.timedelta(days=n) for n in range((last - first).days + 1)
+        )
     return sorted(dates)
 
 
@@ -91,13 +95,27 @@ def report_dropped(dropped: pd.DataFrame, limit: int = 20) -> None:
     if dropped.empty:
         print("trips dropped as APC artifacts: none")
         return
-    print(f"trips dropped as APC artifacts (a bus's records under a trip number with "
-          f"none on a route at a stop): {len(dropped):,}, {dropped['records'].sum():,} records, "
-          f"{dropped['ons'].sum():,.0f} ons / {dropped['offs'].sum():,.0f} offs")
-    by_reason = dropped.groupby("reason").agg(trips=("records", "size"), records=("records", "sum"))
+    print(
+        f"trips dropped as APC artifacts (a bus's records under a trip number with "
+        f"none on a route at a stop): {len(dropped):,}, {dropped['records'].sum():,} records, "
+        f"{dropped['ons'].sum():,.0f} ons / {dropped['offs'].sum():,.0f} offs"
+    )
+    by_reason = dropped.groupby("reason").agg(
+        trips=("records", "size"), records=("records", "sum")
+    )
     print(by_reason.to_string())
-    columns = ["service_date", "trip_number", "vehicle_id", "records", "first_record",
-               "last_record", "routes", "ons", "offs", "reason"]
+    columns = [
+        "service_date",
+        "trip_number",
+        "vehicle_id",
+        "records",
+        "first_record",
+        "last_record",
+        "routes",
+        "ons",
+        "offs",
+        "reason",
+    ]
     shown = dropped.sort_values(["service_date", "trip_number", "vehicle_id"])[columns]
     print(shown.head(limit).to_string(index=False))
     if len(dropped) > limit:
@@ -110,47 +128,74 @@ def summarise(tables, shapes, stops) -> None:
     canceled = trips["schedule_relationship"] == warehouse_gtfs.CANCELED
     in_service = (trips["trip_type"] == IN_SERVICE) & ~canceled
     matched = trips.loc[in_service, "pattern_id"].notna()
-    print(f"service dates: {trips['service_date'].min()} to {trips['service_date'].max()}")
-    print(f"performed trips: {len(trips):,} ({in_service.sum():,} in service, "
-          f"{(~in_service & ~canceled).sum():,} deadhead)")
-    print(f"in-service trips matched to a GTFS pattern: {matched.mean():.1%} ({matched.sum():,} of {len(matched):,})")
+    print(
+        f"service dates: {trips['service_date'].min()} to {trips['service_date'].max()}"
+    )
+    print(
+        f"performed trips: {len(trips):,} ({in_service.sum():,} in service, "
+        f"{(~in_service & ~canceled).sum():,} deadhead)"
+    )
+    print(
+        f"in-service trips matched to a GTFS pattern: {matched.mean():.1%} ({matched.sum():,} of {len(matched):,})"
+    )
     added = (trips["schedule_relationship"] == warehouse_gtfs.ADDED).sum()
     print(f"in-service trips not in the schedule, marked added: {added:,}")
     scheduled = matched.sum() + canceled.sum()
-    print(f"scheduled trips with no APC record, added as canceled: {canceled.sum():,} "
-          f"of {scheduled:,} ({canceled.sum() / scheduled if scheduled else 0:.1%})")
+    print(
+        f"scheduled trips with no APC record, added as canceled: {canceled.sum():,} "
+        f"of {scheduled:,} ({canceled.sum() / scheduled if scheduled else 0:.1%})"
+    )
     print(f"stop visits: {len(visits):,}")
     print(visits["schedule_relationship"].value_counts().to_string())
     # a served stop on a matched trip that its GTFS stop_times does not list:
     # kept, with its times, but with no pattern position
-    served_on_pattern = (visits["schedule_relationship"] == "Scheduled") & visits["pattern_id"].notna()
+    served_on_pattern = (visits["schedule_relationship"] == "Scheduled") & visits[
+        "pattern_id"
+    ].notna()
     off_pattern = served_on_pattern & visits["scheduled_stop_sequence"].isna()
     n_off, n_served = int(off_pattern.sum()), int(served_on_pattern.sum())
     share = n_off / n_served if n_served else 0.0
-    print(f"served visits on matched trips not in the trip's GTFS stop_times: "
-          f"{n_off:,} of {n_served:,} ({share:.2%})")
+    print(
+        f"served visits on matched trips not in the trip's GTFS stop_times: "
+        f"{n_off:,} of {n_served:,} ({share:.2%})"
+    )
     if n_off:
         top = visits.loc[off_pattern, "stop_id"].value_counts().head(5)
-        print("  most often at stops: " + ", ".join(f"{s} ({n:,})" for s, n in top.items()))
+        print(
+            "  most often at stops: "
+            + ", ".join(f"{s} ({n:,})" for s, n in top.items())
+        )
     flags = visits["timepoint"]
     if flags.notna().any():
         tp = visits.loc[flags.fillna(False)]
-        print(f"timepoint visits: {len(tp):,}, of which skipped: {(tp['schedule_relationship'] == 'Skipped').mean():.1%}")
-        print(f"visits on patterns the timepoints file does not cover: {flags.isna().sum():,}")
+        print(
+            f"timepoint visits: {len(tp):,}, of which skipped: {(tp['schedule_relationship'] == 'Skipped').mean():.1%}"
+        )
+        print(
+            f"visits on patterns the timepoints file does not cover: {flags.isna().sum():,}"
+        )
     served = visits["schedule_relationship"] == "Scheduled"
     if "distance" in visits.columns and served.any():
         measured = visits.loc[served, "distance"].notna()
-        print(f"served visits with a distance from the previous stop: {measured.sum():,} "
-              f"of {served.sum():,} ({measured.mean():.1%}; a trip's first, and either "
-              f"side of a stop off the pattern, have none)")
-    print(f"patterns with geometry: {len(shapes):,}; stops with a location: {len(stops):,} "
-          f"of {visits['stop_id'].nunique():,} visited")
+        print(
+            f"served visits with a distance from the previous stop: {measured.sum():,} "
+            f"of {served.sum():,} ({measured.mean():.1%}; a trip's first, and either "
+            f"side of a stop off the pattern, have none)"
+        )
+    print(
+        f"patterns with geometry: {len(shapes):,}; stops with a location: {len(stops):,} "
+        f"of {visits['stop_id'].nunique():,} visited"
+    )
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--apc", nargs="+", required=True, help="APC CSV paths or globs, local or gs://")
-    parser.add_argument("--output", required=True, help="output directory, local or gs://")
+    parser.add_argument(
+        "--apc", nargs="+", required=True, help="APC CSV paths or globs, local or gs://"
+    )
+    parser.add_argument(
+        "--output", required=True, help="output directory, local or gs://"
+    )
     parser.add_argument("--route", help="keep only this APC route, e.g. 400 for ECR")
     parser.add_argument(
         "--dates",
@@ -160,7 +205,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--timepoints", help="timepoints CSV (pattern_id, stop_id)")
     parser.add_argument("--gtfs-feed", default=warehouse_gtfs.SAMTRANS_SCHEDULE_FEED)
-    parser.add_argument("--project", default=PROJECT, help="GCP project to bill queries to")
+    parser.add_argument(
+        "--project", default=PROJECT, help="GCP project to bill queries to"
+    )
     args = parser.parse_args(argv)
 
     dates = parse_dates(args.dates) if args.dates else None
@@ -192,8 +239,10 @@ def main(argv: list[str] | None = None) -> None:
     with open_file(f"{output}/stops.parquet", "wb") as file:
         stops.to_parquet(file, index=False)
     dropped.to_csv(f"{output}/dropped_trips.csv", index=False)
-    print(f"wrote {output}/{{stop_visits,trips_performed,shapes,stops}}.parquet "
-          f"and dropped_trips.csv\n")
+    print(
+        f"wrote {output}/{{stop_visits,trips_performed,shapes,stops}}.parquet "
+        f"and dropped_trips.csv\n"
+    )
     summarise(tables, shapes, stops)
     report_dropped(dropped)
 

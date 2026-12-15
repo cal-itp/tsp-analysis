@@ -68,7 +68,9 @@ def gtfs_only(converted, apc_at_stops, apc_trips) -> set[tuple]:
     span = stops.groupby(["service_date", "trip_short_name"]).agg(
         first=("departure", "min"), last=("arrival", "max")
     )
-    inside = span.loc[(span["first"] >= covered_from) & (span["last"] <= covered_to)].index
+    inside = span.loc[
+        (span["first"] >= covered_from) & (span["last"] <= covered_to)
+    ].index
     return set(inside) - apc_trips
 
 
@@ -83,7 +85,9 @@ def relationship_of(trips: pd.DataFrame, keys: set[tuple]) -> pd.Series:
 
 
 class TestTripsPerformed:
-    def test_number_of_scheduled_trip_ids(self, trips_performed, converted, apc_trips, gtfs_only):
+    def test_number_of_scheduled_trip_ids(
+        self, trips_performed, converted, apc_trips, gtfs_only
+    ):
         """
         Check number of scheduled trip ids:
         n distinct trip_id_scheduled in output TIDES  = total trip_ids on route in samtrans GTFS Schedule
@@ -93,16 +97,17 @@ class TestTripsPerformed:
         # scheduled wholly within the sample's time with no APC record.
         # 4001014's two buses share one trip_id_scheduled
         in_apc_and_gtfs = apc_trips & gtfs_trip_short_names(converted)
-        assert trips_performed["trip_id_scheduled"].nunique() == len(in_apc_and_gtfs) + len(
-            gtfs_only
-        )
+        assert trips_performed["trip_id_scheduled"].nunique() == len(
+            in_apc_and_gtfs
+        ) + len(gtfs_only)
 
     def test_number_of_actual_trips(self, trips_performed, apc_at_stops, gtfs_only):
         """
-        Check correct number of actual trips: 
-        n rows 
+        Check correct number of actual trips:
+        n rows
             = n distinct trip_id_performed in the output tides data
-            = (n distinct vehicle_id + ext_trip_ids in apc data + n trip_ids in GTFS Schedule that are not present in apc data)"""
+            = (n distinct vehicle_id + ext_trip_ids in apc data + n trip_ids in GTFS Schedule that are not present in apc data)
+        """
         # an APC trip id is a bus's run on a trip number: 4001014, run by two
         # buses, is two (4001014-804 and 4001014-814)
         apc_bus_runs = set(
@@ -117,11 +122,15 @@ class TestTripsPerformed:
 
     def test_no_trips_from_another_route(self, trips_performed, raw):
         """No trips are present in output TIDES whose route id in APC does not match the requested rouute id"""
-        other_routes = set(raw.loc[raw["current_route_id"] != "400", "ext_trip_id"]) - {"0"}
+        other_routes = set(raw.loc[raw["current_route_id"] != "400", "ext_trip_id"]) - {
+            "0"
+        }
         assert other_routes  # the sample has a route 250 trip to leave out
         assert not set(trips_performed["ext_trip_id"]) & other_routes
 
-    def test_trips_in_apc_and_gtfs_are_scheduled(self, trips_performed, converted, apc_trips):
+    def test_trips_in_apc_and_gtfs_are_scheduled(
+        self, trips_performed, converted, apc_trips
+    ):
         """Trips from samtrans apc data are marked as schedule_relationship=scheduled"""
         both = apc_trips & gtfs_trip_short_names(converted)
         assert both

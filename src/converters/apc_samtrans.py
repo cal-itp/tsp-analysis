@@ -70,7 +70,9 @@ class Conversion(NamedTuple):
     dropped_trips: pd.DataFrame
 
 
-def read_extract(paths: str | os.PathLike | Iterable[str | os.PathLike]) -> pd.DataFrame:
+def read_extract(
+    paths: str | os.PathLike | Iterable[str | os.PathLike],
+) -> pd.DataFrame:
     """Read one or more APC extract CSVs into one frame of strings.
 
     ``paths`` can be local or anything fsspec opens, such as ``gs://``.
@@ -213,9 +215,7 @@ def _keep_trips(tables: TidesTables, keep: pd.Series) -> TidesTables:
         tables.stop_visits[["service_date", "trip_id_performed"]]
     )
     visits = tables.stop_visits.loc[visit_keys.isin(keys)]
-    return TidesTables(
-        visits.reset_index(drop=True), trips.reset_index(drop=True)
-    )
+    return TidesTables(visits.reset_index(drop=True), trips.reset_index(drop=True))
 
 
 def _parse(raw: pd.DataFrame) -> pd.DataFrame:

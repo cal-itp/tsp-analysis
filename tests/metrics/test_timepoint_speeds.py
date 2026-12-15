@@ -33,7 +33,8 @@ def departed_pairs(pairs: pd.DataFrame, tables) -> set[tuple]:
     """The pairs whose first stop some running bus departed."""
     visits = tables.stop_visits
     departed = visits.loc[
-        (visits["schedule_relationship"] == "Scheduled") & visits["actual_departure_time"].notna(),
+        (visits["schedule_relationship"] == "Scheduled")
+        & visits["actual_departure_time"].notna(),
         ["pattern_id", "scheduled_stop_sequence"],
     ].drop_duplicates()
     started = pairs.merge(
@@ -47,9 +48,9 @@ def departed_pairs(pairs: pd.DataFrame, tables) -> set[tuple]:
 
 def check_one_row_per_pair(speeds, pairs, tables) -> None:
     assert not speeds.duplicated([*SEGMENT, "time_period"]).any()
-    assert set(zip(speeds["pattern_id"], speeds["scheduled_stop_sequence"])) == departed_pairs(
-        pairs, tables
-    )
+    assert set(
+        zip(speeds["pattern_id"], speeds["scheduled_stop_sequence"])
+    ) == departed_pairs(pairs, tables)
 
 
 def check_distance_is_shape_distance(speeds, pairs, shape_metres) -> None:
@@ -89,14 +90,18 @@ class TestTimepointSpeedsInTimepointMode:
         check_one_row_per_pair(speeds, pairs, tables)
         # ECR1188 and ECR1189, run by several buses, have every pair
         for pattern in [ECR1188, "SamTrans232:ECR1189"]:
-            on_pattern = pairs.loc[pairs["pattern_id"] == pattern, "scheduled_stop_sequence"]
-            reported = speeds.loc[speeds["pattern_id"] == pattern, "scheduled_stop_sequence"]
+            on_pattern = pairs.loc[
+                pairs["pattern_id"] == pattern, "scheduled_stop_sequence"
+            ]
+            reported = speeds.loc[
+                speeds["pattern_id"] == pattern, "scheduled_stop_sequence"
+            ]
             assert set(reported) == set(on_pattern)
 
     def test_representative_case(self, speeds):
         """
         Check that p50speed, p20speed, variation, travel time matches for a representative pair of timepoints + period
-        
+
         ECR1188, timepoint 333505 (seq 8) to 335631 (seq 21), Early AM:
         Departure from seq 8 to arrival at seq 21:
           4001001  04:51:32 -> 05:05:26   834 s
@@ -151,7 +156,7 @@ class TestTimepointSpeedsInStopsMode:
     def test_representative_case(self, speeds):
         """
         Check that p50speed, p20speed, variation, travel time matches for a representative pair of stops and time period
-        
+
         ECR1188, stop 332215 (seq 5) to 332235 (seq 6), Early AM: the trips
         that departed seq 5 before 07:00 and served seq 6:
           4001001  04:46:33 -> 04:47:11  38 s

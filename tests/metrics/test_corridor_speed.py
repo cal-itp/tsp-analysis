@@ -27,29 +27,43 @@ def linear_quantile(values: list[float], q: float) -> float:
 
 
 class TestCorridorSpeed:
-    def test_one_run_per_scheduled_trip(self, corridor_speed_values, tables, pattern_stops):
+    def test_one_run_per_scheduled_trip(
+        self, corridor_speed_values, tables, pattern_stops
+    ):
         """
-        Check there is one entry in n_travel_times per trip with trips_performed = "scheduled" 
+        Check there is one entry in n_travel_times per trip with trips_performed = "scheduled"
         or trips_performed = "added" that has a record for the first and last trip. # TODO: changed this - implement, confirm it is tested
         """
-        
+
         # get the first and last timepoints
         timepoints = pattern_stops.loc[pattern_stops["timepoint"].eq(True)]
-        ends = timepoints.groupby("pattern_id")["scheduled_stop_sequence"].agg(["min", "max"])
-        
+        ends = timepoints.groupby("pattern_id")["scheduled_stop_sequence"].agg(
+            ["min", "max"]
+        )
+
         # get scheduled trips
         trips = tables.trips_performed
-        scheduled = trips.loc[trips["schedule_relationship"] == "Scheduled", "trip_id_performed"]
+        scheduled = trips.loc[
+            trips["schedule_relationship"] == "Scheduled", "trip_id_performed"
+        ]
         visits = tables.stop_visits.loc[
             tables.stop_visits["trip_id_performed"].isin(scheduled)
             & (tables.stop_visits["schedule_relationship"] == "Scheduled")
         ].merge(ends, left_on="pattern_id", right_index=True)
 
         # get stop visit records at the first timepoint
-        at_start = set(visits.loc[visits["scheduled_stop_sequence"] == visits["min"], "trip_id_performed"])
+        at_start = set(
+            visits.loc[
+                visits["scheduled_stop_sequence"] == visits["min"], "trip_id_performed"
+            ]
+        )
         # get stop visit records at the last timepoint
-        at_end = set(visits.loc[visits["scheduled_stop_sequence"] == visits["max"], "trip_id_performed"])
-        
+        at_end = set(
+            visits.loc[
+                visits["scheduled_stop_sequence"] == visits["max"], "trip_id_performed"
+            ]
+        )
+
         # assert one entry per trip that served the first and last timepoint
         assert corridor_speed_values["n_travel_times"].sum() == len(at_start & at_end)
 
@@ -59,7 +73,7 @@ class TestCorridorSpeed:
     def test_representative_case(self, corridor_speed_values):
         """
         Check that p50speed, p20speed, variation, travel time matches for a representative case.
-        
+
         Logic:
         ECR1188, Early AM: the runs that both departed the first timepoint (stop
         332014, seq 1) before 07:00 and reached the last timepoint (347082, seq 80).
@@ -81,7 +95,10 @@ class TestCorridorSpeed:
         Each trip's distance is 44257 m (27.50 mi): speed = miles / hours
         """
 
-        row = corridor_speed_values.loc[(corridor_speed_values["pattern_id"] == ECR1188) & (corridor_speed_values["time_period"] == "Early AM")]
+        row = corridor_speed_values.loc[
+            (corridor_speed_values["pattern_id"] == ECR1188)
+            & (corridor_speed_values["time_period"] == "Early AM")
+        ]
         assert len(row) == 1
         row = row.iloc[0]
         times = [5598, 5839, 5819, 6432, 6410, 6815, 8150, 8514, 7617]

@@ -38,7 +38,7 @@ FLAGS = ["early", "late", "not_on_time"]
 class OnTimePerformance(NamedTuple):
     """On-time performance at both of its grains."""
 
-    by_stop: pd.DataFrame # TODO - is this used in output? if not, remove
+    by_stop: pd.DataFrame  # TODO - is this used in output? if not, remove
     """One row per timepoint and day part: where along the line punctuality goes."""
 
     by_period: pd.DataFrame
@@ -78,8 +78,10 @@ def calculate_on_time_performance(
 
     arrived = visits["served"] & visits["actual_arrival_time"].notna()
     deviation = (
-        visits["actual_arrival_time"] - visits["schedule_arrival_time"]
-    ).dt.total_seconds().where(arrived)
+        (visits["actual_arrival_time"] - visits["schedule_arrival_time"])
+        .dt.total_seconds()
+        .where(arrived)
+    )
     visits["arrived"] = arrived
     visits["absolute_deviation"] = deviation.abs()
     # 1.0 or 0.0 for an arrival, NaN for a skip, so means skip the skips
@@ -144,8 +146,10 @@ def _by_period(visits: pd.DataFrame, percentiles: list[float]) -> pd.DataFrame:
     total_weight = grouped["weight"].sum()
     total_weight = total_weight.where(total_weight > 0)
     for flag in FLAGS:
-        weighted = (visits[flag] * visits["weight"]).groupby(
-            [visits[key] for key in keys], observed=True
-        ).sum()
+        weighted = (
+            (visits[flag] * visits["weight"])
+            .groupby([visits[key] for key in keys], observed=True)
+            .sum()
+        )
         summary[f"proportion_{flag}"] = weighted / total_weight
     return _finish(summary, keys)

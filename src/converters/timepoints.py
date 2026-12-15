@@ -44,10 +44,14 @@ def attach_timepoints(tables: TidesTables, timepoints: pd.DataFrame) -> TidesTab
     one pattern is not thereby timed on another.
     """
     visits = tables.stop_visits
-    listed = pd.MultiIndex.from_frame(timepoints[TIMEPOINT_COLUMNS].astype(TIMEPOINT_DTYPES))
+    listed = pd.MultiIndex.from_frame(
+        timepoints[TIMEPOINT_COLUMNS].astype(TIMEPOINT_DTYPES)
+    )
     covered = set(timepoints["pattern_id"])
 
-    is_timepoint = pd.MultiIndex.from_frame(visits[["pattern_id", "stop_id"]]).isin(listed)
+    is_timepoint = pd.MultiIndex.from_frame(visits[["pattern_id", "stop_id"]]).isin(
+        listed
+    )
     on_covered = visits["pattern_id"].isin(covered).fillna(False).to_numpy(dtype=bool)
 
     flag = pd.array([pd.NA] * len(visits), dtype="boolean")

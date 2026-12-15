@@ -116,7 +116,12 @@ def _runs(
     starts = ends.loc[
         ends["served"] & ends["actual_departure_time"].notna(),
         trip
-        + ["pattern_id", "scheduled_stop_sequence", "trip_stop_sequence", "actual_departure_time"],
+        + [
+            "pattern_id",
+            "scheduled_stop_sequence",
+            "trip_stop_sequence",
+            "actual_departure_time",
+        ],
     ].rename(
         columns={
             "scheduled_stop_sequence": "start_sequence",
@@ -175,7 +180,11 @@ def _runs(
 
 
 def _summarise(
-    runs: pd.DataFrame, group: list[str], *, upper_percentile: float, lower_percentile: float
+    runs: pd.DataFrame,
+    group: list[str],
+    *,
+    upper_percentile: float,
+    lower_percentile: float,
 ) -> pd.DataFrame:
     by_group = runs.groupby(group, observed=True)
     travel_time = by_group["travel_time_seconds"]
@@ -220,7 +229,9 @@ def _segment_pairs(ends: pd.DataFrame) -> pd.DataFrame:
         .drop_duplicates()
         .sort_values(["pattern_id", "scheduled_stop_sequence"])
     )
-    order["start_sequence"] = order.groupby("pattern_id")["scheduled_stop_sequence"].shift()
+    order["start_sequence"] = order.groupby("pattern_id")[
+        "scheduled_stop_sequence"
+    ].shift()
     return order.dropna(subset=["start_sequence"]).astype(
         {"start_sequence": order["scheduled_stop_sequence"].dtype}
     )
@@ -304,9 +315,8 @@ def calculate_corridor_speed(
     if group_by not in ("time_period", "hour"):
         raise ValueError(f'group_by must be "time_period" or "hour", not {group_by!r}')
     ends = _ends(tables, "timepoints")
-    stops = (
-        ends[["pattern_id", "scheduled_stop_sequence", "stop_id"]]
-        .drop_duplicates(["pattern_id", "scheduled_stop_sequence"])
+    stops = ends[["pattern_id", "scheduled_stop_sequence", "stop_id"]].drop_duplicates(
+        ["pattern_id", "scheduled_stop_sequence"]
     )
     span = stops.groupby("pattern_id")["scheduled_stop_sequence"].agg(["min", "max"])
     pairs = pd.DataFrame(
@@ -378,7 +388,8 @@ def count_speed_errors(
     )
     trips = tables.trips_performed
     ran = trips.loc[
-        (trips["trip_type"] == IN_SERVICE) & (trips["schedule_relationship"] != CANCELED),
+        (trips["trip_type"] == IN_SERVICE)
+        & (trips["schedule_relationship"] != CANCELED),
         key + ["pattern_id"],
     ].drop_duplicates(key)
     result = ran.merge(counts.reset_index(), on=key, how="left")

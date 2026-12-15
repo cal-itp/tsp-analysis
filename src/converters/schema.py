@@ -218,7 +218,8 @@ def validate_table(frame: pd.DataFrame, table: TidesTable) -> pd.DataFrame:
         raise ValueError(f"{table.name} columns at the wrong dtype: {wrong_dtypes}")
 
     null_required = [
-        column for column in (*table.required, *table.primary_key)
+        column
+        for column in (*table.required, *table.primary_key)
         if frame[column].isna().any()
     ]
     if null_required:

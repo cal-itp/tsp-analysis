@@ -84,7 +84,7 @@ class Cassette:
         self.connection.execute(f"create schema {WAREHOUSE_SCHEMA}")
         for parquet in sorted(self.path.glob("*.parquet")):
             self.connection.execute(
-                f"create view {WAREHOUSE_SCHEMA}.{parquet.stem} as "
+                f"create view {WAREHOUSE_SCHEMA}.{parquet.stem} as " #nosec b608
                 f"select * from read_parquet('{parquet}')"
             )
 
@@ -101,7 +101,7 @@ class Cassette:
         having to know which one it is.
         """
         feeds = self.query(
-            f"select date from {WAREHOUSE_SCHEMA}.fct_daily_schedule_feeds"
+            f"select date from {WAREHOUSE_SCHEMA}.fct_daily_schedule_feeds" #nosec b608
         )
         return sorted(pd.to_datetime(feeds["date"]).dt.date.unique())
 
@@ -132,7 +132,7 @@ def _metric_inputs(cassette_name: str) -> MetricInputs:
     cassette is replayed by every test in a class.
     """
     cassette = _cassette(cassette_name)
-    env = Environment(loader=FileSystemLoader(REPO_ROOT / "templates"))
+    env = Environment(loader=FileSystemLoader(REPO_ROOT / "templates")) #nosec b701
     macros = {
         **CONSTANT_MACROS,
         "TARGET_DATES": [date.isoformat() for date in cassette.service_dates()],
