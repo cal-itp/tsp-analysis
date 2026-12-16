@@ -22,8 +22,8 @@ import pandas as pd
 from google.cloud import bigquery
 
 from converters import apc_samtrans, warehouse_gtfs
-from converters.schema import IN_SERVICE, TidesTables
 from converters.timepoints import attach_timepoints
+from converters.validation import IN_SERVICE, TidesTables
 
 
 class ConvertedApc(NamedTuple):

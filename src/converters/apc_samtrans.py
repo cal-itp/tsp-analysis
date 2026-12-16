@@ -37,7 +37,7 @@ from typing import NamedTuple
 
 import pandas as pd
 
-from converters.schema import (
+from converters.validation import (
     IN_SERVICE,
     STOP_VISITS,
     TRIPS_PERFORMED,

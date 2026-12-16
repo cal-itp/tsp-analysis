@@ -32,7 +32,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
-from converters.schema import TidesTables
+from converters.validation import TidesTables
 from metrics._common import STOP, stop_visits
 from metrics.day_parts import TIME_PERIOD_ORDER, day_part, split_by_day_part
 

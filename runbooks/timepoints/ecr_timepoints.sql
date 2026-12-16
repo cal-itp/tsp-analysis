@@ -24,7 +24,7 @@
 -- in the output flags any GTFS stop that disagrees with them.
 --
 -- Run the whole script; the last statement is the result. Save
--- pattern_id,stop_id as CSV for converters.schema.read_timepoints (it ignores
+-- pattern_id,stop_id as CSV for converters.timepoints.read_timepoints (it ignores
 -- the review columns). Then check every shape in `check` reads A..I (or a
 -- contiguous run, for short turns) with no letter twice.
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from converters.schema import STOP_VISITS, TidesTables
+from converters.validation import STOP_VISITS, TidesTables
 
 TIMEPOINT_DTYPES = {"pattern_id": "string", "stop_id": "string"}
 TIMEPOINT_COLUMNS = list(TIMEPOINT_DTYPES)

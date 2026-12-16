@@ -18,8 +18,13 @@ import geopandas as gpd
 import pandas as pd
 
 from converters import apc_samtrans
-from converters.schema import STOP_VISITS, TRIPS_PERFORMED, TidesTables, validate_tables
 from converters.timepoints import read_timepoints
+from converters.validation import (
+    STOP_VISITS,
+    TRIPS_PERFORMED,
+    TidesTables,
+    validate_tables,
+)
 
 DATA = Path(__file__).parent / "data"
 RAW_APC = DATA / "raw" / "apc.csv"

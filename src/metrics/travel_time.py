@@ -33,7 +33,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
-from converters.schema import IN_SERVICE, TRIP_KEY, TidesTables
+from converters.validation import IN_SERVICE, TRIP_KEY, TidesTables
 from metrics._common import SERVED, STOP, percentile_column, stop_visits
 from metrics.day_parts import day_part
 

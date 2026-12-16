@@ -23,7 +23,7 @@ from typing import NamedTuple
 import numpy as np
 import pandas as pd
 
-from converters.schema import TidesTables
+from converters.validation import TidesTables
 from metrics._common import STOP, percentile_column, stop_visits, weighted_quantile
 from metrics.day_parts import day_part
 

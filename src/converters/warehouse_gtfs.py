@@ -39,7 +39,7 @@ import shapely.wkt
 from google.cloud import bigquery
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from converters.schema import (
+from converters.validation import (
     DATE_DTYPE,
     IN_SERVICE,
     STOP_VISITS,

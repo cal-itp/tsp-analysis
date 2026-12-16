@@ -11,7 +11,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from converters.schema import TidesTables
+from converters.validation import TidesTables
 from tests import sample
 from utils.geometry import PROJECTED_CRS
 

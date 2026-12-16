@@ -12,7 +12,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from converters.schema import validate_tables
+from converters.validation import validate_tables
 from tests.converters.helpers import (
     NO_STOP,
     gtfs_stop_times,

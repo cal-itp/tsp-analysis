@@ -47,8 +47,9 @@ import pandas as pd
 from google.cloud import bigquery
 
 from converters import apc_samtrans, pipeline, warehouse_gtfs
-from converters.schema import IN_SERVICE, write_parquet
+from converters.io import write_parquet
 from converters.timepoints import read_timepoints
+from converters.validation import IN_SERVICE
 from utils.storage import open_file
 
 PROJECT = "cal-itp-data-infra"

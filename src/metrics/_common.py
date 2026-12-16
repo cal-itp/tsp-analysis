@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from converters.schema import IN_SERVICE, TRIP_KEY, TidesTables
+from converters.validation import IN_SERVICE, TRIP_KEY, TidesTables
 
 SERVED = "Scheduled"
 # a visit of a trip that did not run (a scheduled trip the source has no
