@@ -174,15 +174,7 @@ def _artifacts(records: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def filter_route(raw: pd.DataFrame, route: str) -> pd.DataFrame:
-    """Keep the APC records on one route (``current_route_id``, e.g. 400 for ECR).
-
-    Works on raw records, before trips are built, because a record's route is
-    the bus's headsign at that moment: a trip number says only which trip the
-    bus was signed on to. At every record the APC placed at a stop the two
-    agree. Where they differ, the bus has cleared its headsign (route 0): an
-    evening trip continuing past midnight under the next day's date, a pull-out,
-    a stray sign-on.
-    """
+    """Keep the APC records on one route (``current_route_id``, e.g. 400 for ECR)."""
     return raw.loc[raw["current_route_id"] == route]
 
 
@@ -260,15 +252,15 @@ def _stop_visits(records: pd.DataFrame) -> pd.DataFrame:
         key + ["open_date_time", "close_date_time", "bs_id"], kind="stable"
     )
 
-    # consecutive records at one stop: keep the latest (a final stop the APC
-    # also filed under the bus's next trip, which really started later)
+    # If there are onsecutive records at one stop, keep the latest
     next_stop = visits.groupby(key)["bs_id"].shift(-1)
     visits = visits.loc[visits["bs_id"] != next_stop].copy()
 
     visits["trip_stop_sequence"] = visits.groupby(key).cumcount() + 1
 
-    # a door event filed under two of the same bus's trips: it ends one and
-    # starts the other, and the bus never arrived as the starting trip
+    # If a door event is filed under two of the same bus's trips,
+    # it ends one and starts the other. Arrival time is removed
+    # from the starting trip.
     door_event = ["vehicle_id", "open_date_time", "close_date_time", "bs_id"]
     shared = visits.groupby(door_event)["trip_id_performed"].transform("nunique") > 1
     starting = shared & (visits["trip_stop_sequence"] == 1)

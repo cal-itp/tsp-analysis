@@ -212,9 +212,13 @@ def main(argv: list[str] | None = None) -> None:
 
     dates = parse_dates(args.dates) if args.dates else None
     paths = expand(args.apc)
+
+    # Read non-warehouse (APC and timepoint) files
     print(f"reading {len(paths)} APC file(s): {', '.join(paths)}")
     raw = apc_samtrans.read_extract(paths)
     timepoints = read_timepoints(args.timepoints) if args.timepoints else None
+
+    # Add warehouse data, convert
     print("converting, and querying the warehouse for patterns, stops and shapes")
     converted = pipeline.convert_apc(
         raw,
@@ -225,6 +229,8 @@ def main(argv: list[str] | None = None) -> None:
         timepoints=timepoints,
     )
     tables, shapes, stops, dropped = converted[:4]
+
+    # Report missing dates
     if dates:
         found = set(tables.trips_performed["service_date"])
         if missing := [str(d) for d in dates if d not in found]:
@@ -232,6 +238,7 @@ def main(argv: list[str] | None = None) -> None:
     if tables.trips_performed.empty:
         sys.exit("no trips to convert")
 
+    # Write output
     output = args.output.rstrip("/")
     write_parquet(tables, output)
     with open_file(f"{output}/shapes.parquet", "wb") as file:
