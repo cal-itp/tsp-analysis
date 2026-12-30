@@ -5,7 +5,7 @@ description = "Airflow DAGs and plugins for cal-itp-data-infra"
 readme = "README.md"
 requires-python = ">=3.11.6"
 dependencies = [
-    "geopandas (>=0.14.0, <0.15.0)",
+    "geopandas>=0.14.0,<1.2.0",
     "pandas (>=2.0.0, <3.0.0)",
     "folium >= 0.12",
     "matplotlib == 3.10.7",
